@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>貝斯指板練習</title>
-<meta name="claude:search" content="練習記住貝斯或吉他指板音名位置的小遊戲。玩家在指板上點出指定的音、辨認亮起的位置，或找齊同一個音的所有位置，並可看熟練度圖；也能開麥克風，直接彈琴作答。支援標準、降半音、Drop D、DADGAD、Open G 等常見調弦。主畫面可點琴格看音名，並選玩法與範圍，再進入遊戲，結束後有成績結算。畫面像一把琴：琴身、深色玫瑰木指板與護板，琴身有紅、夕陽漸層、黑、奶油白、金屬藍、衝浪綠、原木七種配色可換。也可稱為 bass / guitar fretboard trainer、指板記憶遊戲、音名測驗。">
+<meta name="claude:search" content="練習記住貝斯或吉他指板音名位置的小遊戲。玩家在指板上點出指定的音、辨認亮起的位置，或找齊同一個音的所有位置，並可看正確性圖；也能開麥克風，直接彈琴作答。支援標準、降半音、Drop D、DADGAD、Open G 等常見調弦。主畫面可點琴格看音名，並選玩法與範圍，再進入遊戲，結束後有成績結算。畫面像一把琴：琴身、深色玫瑰木指板與護板，琴身有紅、夕陽漸層、黑、奶油白、金屬藍、衝浪綠、原木七種配色可換。也可稱為 bass / guitar fretboard trainer、指板記憶遊戲、音名測驗。">
 <meta name="description" content="練習記住貝斯和吉他指板音名的小遊戲。點指板作答，或開麥克風直接彈琴。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="貝斯／吉他指板練習">
@@ -849,7 +849,7 @@ function build(keep){
     (C.mode==='find'?seg('input','作答方式',[['tap','點指板'],['bass',guitar()?'彈吉他（麥克風）':'彈 Bass（麥克風）']]):'')+
     seg('sound','遊戲音效',[[true,'開'],[false,'關']])+'</section>';
   slide();
-  $('view').innerHTML=C.mode==='look'?seg('heat','顯示',[[false,'音名'],[true,'熟練度'],['time','反應時間']]):'';
+  $('view').innerHTML=C.mode==='look'?seg('heat','顯示',[[false,'音名'],[true,'正確性'],['time','反應時間']]):'';
   $('start').textContent=C.mode==='look'?'打開指板':'開始遊戲';
   fit();
   /* A scroll bar that takes up room must not make the neck taller, or everything below it shifts */
@@ -894,7 +894,7 @@ function paint(){
   for(const b of $('keys').children){const pc=+b.dataset.pc;b.className=(b.classList.contains('blk')?'blk ':'')+(q?.bad?.includes(pc)?'bad':q?.over&&pc===q.pc?'ok':'')}
   if(screen==='result')return result();
   let a,s,act='';
-  if(look){a=pick===null?(C.heat==='time'?'反應時間':C.heat?'熟練度':'看指板'):plain(pick)+' 的位置';s=C.heat==='time'?'綠色 1 秒內、黃色 3 秒內、橘色 5 秒內、紅色更慢、灰色還沒有紀錄':C.heat?'綠色 90% 以上、黃色 75% 以上、橘色 50% 以上、紅色更低、灰色還沒練過':'先看熟，再回主畫面選別的玩法測自己'}
+  if(look){a=pick===null?(C.heat==='time'?'反應時間':C.heat?'正確性':'看指板'):plain(pick)+' 的位置';s=C.heat==='time'?'綠色 1 秒內、黃色 3 秒內、橘色 5 秒內、紅色更慢、灰色還沒有紀錄':C.heat?'綠色 90% 以上、黃色 75% 以上、橘色 50% 以上、紅色更低、灰色還沒練過':'先看熟，再回主畫面選別的玩法測自己'}
   else{
     a=C.mode==='find'?`${strName(q.o)} 弦上的${which(q.k)} ${q.label}`:C.mode==='name'?'亮起的是什麼音？':`找齊所有 ${q.label}`;
     const left=C.mode==='all'?q.need.filter(k=>!q.marks[k]).length:0;
