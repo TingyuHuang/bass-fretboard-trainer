@@ -79,8 +79,6 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 #per i{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
 #per i::before{content:"";display:block;height:100%;width:var(--p);background:var(--ok)}
 #per span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-[data-screen=home] #neck{grid-template-rows:repeat(var(--n),36px)}
-[data-screen=home] .cell b{max-width:30px;max-height:30px;font-size:min(14px,var(--mk,40px)*.6)}
 [data-screen=home] main{margin-top:0}
 /* Sideways drags on the strings are slides; the space around the neck still scrolls it */
 [data-screen=home] .cell{touch-action:pan-y;-webkit-touch-callout:none}[data-screen=home] #neck{user-select:none;-webkit-user-select:none}
@@ -114,8 +112,16 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 .cell{grid-template:minmax(0,1fr)/minmax(0,1fr);grid-row:calc(var(--n) - var(--s));grid-column:calc(var(--f) + 1);position:relative;display:grid;place-items:center;border-right:4px solid #c9c6c2}
 .cell.open{border-color:transparent}
 /* Past fret 24 the neck meets the body: two horns above and below, the pickguard, a pickup, and the strings running on */
-#neck.framed{--pad:64px;padding-block:var(--pad);background:var(--sky);box-shadow:0 0 0 2px #0008;position:relative;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n)))}
-.framed .wood{box-shadow:0 8px 10px #0006}
+#neck.framed{--pad:64px;padding-block:var(--pad);background:linear-gradient(#0006,#0000) 0 calc(100% - var(--pad) + 14px)/100% 14px no-repeat,var(--sky);box-shadow:0 2px #0008,0 -2px #0008;position:relative;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n)))}
+/* What shows when the neck is pulled past an end: the same instrument, carried on behind it. Everything in it runs straight
+   across, so it can stay still while the neck moves over it. */
+#lip{position:absolute;width:64px;display:grid;grid-template-columns:100%;background:linear-gradient(#0006,#0000) 0 calc(100% - var(--pad) + 14px)/100% 14px no-repeat,var(--sky);box-shadow:0 2px #0008,0 -2px #0008;overflow:hidden;pointer-events:none}
+#lip[hidden]{display:none}#lip>*{grid-column:1}#lip>:not(.run,.skin,.pick){grid-row:1/-1}
+#lip .wood{box-shadow:none}#lip .plate{position:relative}#lip .head{border:0}
+#lip .skin{position:absolute;inset:0;background:var(--skin)}#lip .plate{margin-block:calc(var(--pad)*-.5);background:var(--plate)}
+#lip .pick{margin-top:var(--pad)}
+/* The shadow under the neck is part of the background, so it runs right to the edge of the screen */
+.framed .wood{box-shadow:none}
 .horn{position:absolute;left:0;width:100%;height:var(--pad);pointer-events:none}
 .horn{grid-column:var(--at)/-1;overflow:hidden;transform:scaleY(-1)}
 .up{top:0}.low{bottom:0}
@@ -123,8 +129,11 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 .body{grid-area:1/calc(var(--cols) + 1)/calc(var(--n) + 1)/-1;position:relative;overflow:hidden;background:var(--plate);pointer-events:none}
 /* The fretboard runs a little past the last fret and ends in a soft curve */
 .body::before{content:"";position:absolute;inset:0 auto 0 0;width:clamp(12px,2vw,26px);border-radius:0 100% 100% 0/0 16% 16% 0;background:linear-gradient(#54342a,#3b231c 45%,#2d1914);box-shadow:3px 0 6px #000a,inset -2px 0 2px #fff2}
-/* Only the near half of the pickup fits; the rest is past the edge of the screen */
-.body i{position:absolute;inset:4% -30% 4% 66%;border-radius:10px;background:linear-gradient(90deg,#2b2b2e,#0d0d0f);box-shadow:0 0 0 1px #fff4,0 4px 8px #0008}
+/* A slim single-coil pickup with a pole piece under every string. On small screens its far side is past the edge and shows
+   when the neck is pulled beyond its end. --row is the string spacing in px, measured by fit(). */
+.pick{--tall:calc(var(--row,50px)*var(--n));--dot:min(8px,var(--row,50px)*.15);position:absolute;top:calc(var(--tall)*.04);height:calc(var(--tall)*.92);width:calc(var(--tall)*.2);border-radius:10px;box-shadow:0 0 0 1px #fff4,0 4px 8px #0008;
+background:radial-gradient(circle,#e4e1dc,#a7a39d calc(var(--dot) - 1px),#000 var(--dot),#0000 calc(var(--dot) + 1px)) 0 calc(var(--tall)*-.04)/100% var(--row,50px),linear-gradient(90deg,#2b2b2e,#141416)}
+.body .pick{left:66%}
 .run{grid-row:calc(var(--n) - var(--s));grid-column:calc(var(--cols) + 1);position:relative;pointer-events:none}
 .run::before{content:"";position:absolute;inset:calc(50% - var(--w)/2) 0 auto;height:var(--w);background:linear-gradient(#f4f2ef,#8d8883);box-shadow:0 3px 2px #0007}
 .run.buzz::before{visibility:hidden}
@@ -149,10 +158,11 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 
 /* pickguard */
 main{position:relative;background:var(--guard);color:var(--ink);margin-top:22px;border-radius:56px 56px 0 0;padding-block:30px 40px;flex:1}
-main::before,main::after{content:"";position:absolute;top:20px;width:14px;height:14px;border-radius:50%;background:linear-gradient(45deg,#777 44%,#333 44% 56%,#ddd 56%)}
-main::before{left:24px}main::after{right:24px}
+main::before,main::after{content:"";position:absolute;top:40px;width:16px;height:16px;border-radius:50%;background:linear-gradient(45deg,#777 44%,#333 44% 56%,#ddd 56%)}
+/* Close to the centre of the rounded corner, where a real pickguard is drilled */
+main::before{left:48px}main::after{right:48px}
 /* Below this width the options reach the corners, where the screws would sit on the text */
-@media(max-width:1100px){main::before,main::after{display:none}}
+@media(max-width:1199px){main::before,main::after{display:none}}
 #keys{display:grid;grid-template-columns:repeat(14,1fr);grid-template-rows:56px 56px;gap:6px;max-width:860px;margin:0 auto 30px}
 #keys[hidden]{display:none}
 /* Natural notes only: no empty row where the sharps would be */
@@ -249,7 +259,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}
 .scroll{overflow-x:auto;overflow-y:hidden}
 /* Fret range: a strip of neck with a handle at each end */
 /* It sits right under the neck, above every option that can change height, so it never moves while in use */
-#frets{grid-column:1/-1;width:100%}
+#frets{grid-column:1/-1;width:100%}#set #first{display:none}
 #dual{position:relative;height:48px;padding:0 14px;cursor:pointer;touch-action:pan-y}
 #bar{position:relative;top:15px;height:18px;border-radius:9px;background:var(--line)}
 #fill{position:absolute;inset:0 calc(100% - var(--hi)/24*100%) 0 calc(var(--lo)/24*100%);background:var(--go);border-radius:4px}
@@ -266,22 +276,33 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}
 /* Frets are narrow here, so open strings stay behind the nut instead of covering fret 1 */
 .long .cell.open b,.long .cell.open b:empty{width:min(26px,100% + 3px,var(--mk,40px));height:auto;aspect-ratio:1;font-size:min(12px,var(--mk,40px)*.6);transform:translateX(3px)}
 .long .dot i{width:14px;height:14px}
-/* With the body on show, the strings give up some height to the space around the neck */
-[data-screen=home] #neck.framed{--pad:40px;grid-template-rows:repeat(var(--n),32px)}
 @media(max-width:640px){#neck.framed{--pad:50px}[data-screen=home] #neck.framed{--pad:28px}[data-screen=result] #neck.framed{--pad:18px}[data-screen=play] #neck.framed{grid-template-rows:repeat(var(--n),min(54px,300px/var(--n)))}}
 @media(max-width:640px){
 [data-screen=home] #neck.framed{grid-template-rows:repeat(var(--n),min(32px,168px/var(--n)))}
-.pin[data-screen=home] #go{position:fixed;left:0;right:0;bottom:0;margin:0;gap:2px;padding:12px 16px;border:0;border-radius:28px 28px 0 0;box-shadow:0 -6px 18px #0005}
-/* String spacing takes up the height left between the cards and the panel (--rest is everything else), so the two meet
-   without a sliver of options in between. svh does not change while the browser bars slide away. */
-.pin[data-screen=home]{--rest:585px}
-.pin[data-screen=home] #neck.framed{grid-template-rows:repeat(var(--n),clamp(20px,(100svh - var(--rest))/var(--n),60px))}
-.pin[data-screen=home] #frets{order:-2}.pin[data-screen=home] main{padding-bottom:calc(var(--bar,210px) + 12px)}
-.pin[data-screen=home] #sum{display:block!important;position:absolute;top:12px;right:16px;font-size:14px;color:var(--soft)}}
-/* Small phones: keep the fret slider clear of the start button */
-@media(max-width:640px) and (max-height:740px){.pin[data-screen=home]{--rest:519px}#modes{padding-block:4px 14px;gap:8px}#modes button{padding-block:8px}#peek{padding-top:8px;min-height:42px}[data-screen=home] #neck.framed{--pad:16px}[data-screen=home] main{padding-top:12px}#more{min-height:40px}#start{min-height:50px}#go{padding-bottom:8px}#go:has(#more:not([hidden])) #sum{display:none}}
+[data-screen=home] #go{position:fixed;left:0;right:0;bottom:0;margin:0;gap:8px;padding:10px 16px 12px;border:0;border-radius:36px 36px 0 0}
+/* The bar is the top edge of the options: a title that opens them, with the current settings under it. Once open it shrinks to one line. */
+#more{width:100%;flex-wrap:wrap;gap:0 8px;padding:0 4px;text-align:left}#more b{font-size:20px;font-weight:900}#more i{margin-left:auto;width:10px;height:10px}#more span{order:1;flex:0 0 100%}
+[data-screen=home] #go:has(.up){border-radius:0;border-top:1px solid var(--line);padding-top:2px}#more.up b{font-size:16px}
+/* String spacing takes up the height left above the bar. --rest is the header, cards and hint, less a few pixels
+   so the options start just behind the bar. svh does not change while the browser bars slide away. */
+[data-screen=home]{--rest:359px}
+[data-screen=home] #neck.framed{grid-template-rows:repeat(var(--n),clamp(20px,(100svh - var(--rest) - var(--bar,120px))/var(--n),110px))}
+[data-screen=home] main{padding-bottom:calc(var(--bar,120px) + 12px)}
+#sum{font-size:14px;color:var(--soft)}
+/* One column: the slider comes first, under the heading */
+#set #first{display:block;margin-bottom:-12px}#set #frets+section h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+/* Small phones: tighter cards and margins */
+@media(max-width:640px) and (max-height:740px){[data-screen=home]{--rest:301px}#modes{padding-block:4px 14px;gap:8px}#modes button{padding-block:8px}#peek{padding-top:8px;min-height:42px}[data-screen=home] #neck.framed{--pad:16px}[data-screen=home] main{padding-top:12px}#more{min-height:40px}#start{min-height:50px}}
+/* Desktop: the neck is the same height on every screen. A short window lowers it everywhere alike, and the start button
+   is fixed to the bottom edge there, as the panel it belongs to may begin below it. */
+@media(min-width:641px) and (min-height:501px){
+#neck.framed{grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n),max(26px,(100svh - 420px)/var(--n))))}}
+@media(min-width:641px) and (min-height:501px) and (max-height:859px){
+[data-screen=home] #go{position:fixed;left:0;right:0;bottom:0;margin:0}[data-screen=home] main{padding-bottom:110px}
+[data-screen=play] main:has(#keys:not([hidden])){padding-top:14px}}
 /* Naming notes: the neck is only looked at, so on short screens it gives way to the answer keys */
-@media(min-height:501px){[data-screen=play]:has(#keys:not([hidden])) #neck.framed{--pad:24px;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n),28vh/var(--n)))}}
+@media(min-height:501px) and (max-width:640px),(min-height:501px) and (max-height:739px){[data-screen=play]:has(#keys:not([hidden])) #neck.framed{--pad:24px;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n),28vh/var(--n)))}}
+@media(min-width:641px) and (min-height:740px) and (max-height:799px){[data-screen=play]:has(#keys:not([hidden]) .blk) #neck.framed{--pad:24px;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n),28vh/var(--n)))}}
 @media(max-height:500px) and (min-width:641px){#neck.framed,[data-screen=home] #neck.framed{--pad:22px}
 [data-screen=home] #neck.framed{grid-template-rows:repeat(var(--n),clamp(24px,(100svh - 212px)/var(--n),36px))}
 [data-screen=play] #neck.framed{grid-template-rows:repeat(var(--n),min(35px,196px/var(--n)))}
@@ -299,6 +320,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}
   <dl id="hud"></dl>
 </section>
 <section id="res" class="pad s"><div><span id="flag"></span><p id="score"></p><p id="say"></p><div id="out"><button id="keep">下載成績圖</button><button id="send">分享</button><span id="told" role="status"></span></div></div><dl id="nums"></dl></section>
+<div id="lip" aria-hidden="true" hidden></div>
 <div id="neck" class="framed"></div>
 <div id="acts" class="p"></div><div id="next" class="s"></div>
 <p id="peek" class="pad h" aria-live="polite"></p>
@@ -817,10 +839,7 @@ addEventListener('pagehide',()=>{if(mic.on)micOff()});
 
 /* Two real range inputs carry keyboard and screen reader use; pointer drags are handled on the track, so either end can be grabbed anywhere */
 const PANEL=document.querySelector('main');
-/* Upright phones: the slider joins the start button in a fixed panel, so it is never cut off whatever the neck above needs.
-   Judged by the screen, not the window, because the browser bars change the window height while scrolling. */
-const pinned=()=>mq.matches&&window.screen.height>=700;
-const slider=()=>`<fieldset id="frets"><legend>琴格：<output id="span"></output></legend><div id="dual">
+const slider=()=>`<h2 id="first" aria-hidden="true">練習範圍</h2><fieldset id="frets"><legend>琴格：<output id="span"></output></legend><div id="dual">
   <div id="bar">${[3,5,7,9,12,15,17,19,21,24].map(f=>`<i style="--v:${f}"${f%12?'':' class="two"'}></i>`).join('')}<b id="fill"></b></div>
   <input type="range" id="lo" min="0" max="${LAST}" value="${C.lo}" aria-label="最低琴格"><input type="range" id="hi" min="0" max="${LAST}" value="${C.hi}" aria-label="最高琴格">
   </div><div id="marks" aria-hidden="true">${[0,5,12,17,24].map(f=>`<span style="--v:${f}">${f}</span>`).join('')}</div></fieldset>`;
@@ -853,8 +872,8 @@ function reach(){
   N.scrollTo({left:N.scrollLeft+a.x+a.width/2-b.x-b.width/2,behavior:still.matches?'auto':'smooth'});
 }
 
-const fit=()=>{const N=$('neck'),h=N.querySelector('.cell')?.getBoundingClientRect().height;if(h)N.style.setProperty('--mk',Math.max(18,h+2).toFixed(1)+'px')};
-addEventListener('resize',fit);
+const fit=()=>{const N=$('neck'),h=N.querySelector('.cell')?.getBoundingClientRect().height;if(h){N.style.setProperty('--mk',Math.max(18,h+2).toFixed(1)+'px');N.style.setProperty('--row',h.toFixed(2)+'px')}};
+new ResizeObserver(fit).observe($('neck'));
 function build(keep){
   document.documentElement.dataset.paint=C.paint;
   const now=PAINT.find(p=>p[0]===C.paint)||PAINT[0];
@@ -866,11 +885,15 @@ function build(keep){
   document.title=`${guitar()?'吉他':'貝斯'}指板練習`;
   $('name').textContent=screen==='home'?document.title:(screen==='result'?'成績結算：':'')+`${mode[1]}，${C.lo}–\u2060${C.hi}\u00a0格`+(tuning()===tunings()[0]?'':'，'+tuning()[1]);
   $('snd').textContent=C.sound?'聲音：開':'聲音：關';
-  const fr=span(),O=opens(),N=$('neck'),end=fr[fr.length-1]===LAST,thin=fr.length>13&&small(),least=low.matches&&screen==='home'?42:27;
+  const fr=span(),O=opens(),N=$('neck'),end=fr[fr.length-1]===LAST,thin=small()&&(fr.length>13||(end&&screen!=='result'));
+  /* Past 12 frets, or with the body taking up room, a small screen scrolls instead of squeezing: frets stay as wide as in the 0–12 view, and never under 32px.
+     The results screen is an overview, so there they may shrink. */
+  const taper=f=>f===0?.55:2**(-(f-fr[0])/20),full=.55+[...Array(12)].reduce((n,_,i)=>n+2**(-(i+1)/20),0);
+  const least=f=>!thin?'0px':screen==='result'?(f===0?'22px':'27px'):f===0?`${(55/full).toFixed(2)}vw`:`max(32px,${(100*Math.max(taper(f),2**-.6)/full).toFixed(2)}vw)`;
   const at=f=>f-fr[0];
   N.style.setProperty('--n',O.length);N.classList.toggle('long',fr.length>13);N.classList.toggle('scroll',thin);N.style.paddingBottom='';
-  N.style.setProperty('--t',fr.map(f=>`minmax(${thin?f===0?22:least:0}px,${(f===0?.55:2**(-(f-fr[0])/20)).toFixed(3)}fr)`).join(' ')+(end?` minmax(${thin?56:0}px,${mq.matches?1.3:fr.length>13?2.8:1.8}fr)`:''));N.style.setProperty('--cols',fr.length);N.style.setProperty('--at',Math.max(1,at(fr.length>13?17:20)+1));
-  N.innerHTML='<div class="wood"></div>'+(fr[0]===0?'<div class="head"></div>':'')+(end?HORNS+'<div class="body"><i></i></div>'+O.map((o,s)=>`<div class="run" data-o="${o}" style="--s:${s};--w:${strThick(o).toFixed(1)}px"></div>`).join(''):'')+
+  N.style.setProperty('--t',fr.map(f=>`minmax(${least(f)},${taper(f).toFixed(3)}fr)`).join(' ')+(end?` minmax(${thin?56:0}px,${mq.matches?1.3:fr.length>13?2.8:1.8}fr)`:''));N.style.setProperty('--cols',fr.length);N.style.setProperty('--at',Math.max(1,at(fr.length>13?17:20)+1));
+  N.innerHTML='<div class="wood"></div>'+(fr[0]===0?'<div class="head"></div>':'')+(end?HORNS+'<div class="body"><i class="pick"></i></div>'+O.map((o,s)=>`<div class="run" data-o="${o}" style="--s:${s};--w:${strThick(o).toFixed(1)}px"></div>`).join(''):'')+
     fr.filter(f=>[3,5,7,9,12,15,17,19,21,24].includes(f)).map(f=>`<div class="dot" style="--f:${at(f)}">${f%12===0?'<i></i><i></i>':'<i></i>'}</div>`).join('')+
     O.map((o,s)=>fr.map(f=>`<button class="cell${f===0?' open':''}" data-o="${o}" data-f="${f}" style="--s:${s};--f:${at(f)};--w:${strThick(o).toFixed(1)}px" aria-label="${strName(o)} 弦${f?'第 '+f+' 格':'空弦'}"><b></b></button>`).join('')).join('');
   const nat=NAT.map((pc,i)=>`<button data-pc="${pc}" style="--k:${i*2+1}">${SH[pc]}</button>`).join('');
@@ -890,11 +913,6 @@ function build(keep){
     (C.mode==='look'?'':seg('len','一輪',[[5,'5 題'],[10,'10 題'],[20,'20 題'],[60,'60 秒'],[0,'不限']]))+
     (C.mode==='find'?seg('input','作答方式',[['tap','點指板'],['bass',guitar()?'彈吉他（麥克風）':'彈 Bass（麥克風）']]):'')+
     seg('sound','遊戲音效',[[true,'開'],[false,'關']])+'</section>';
-  if(!keep){
-    $('go').querySelector('#frets')?.remove();
-    document.body.classList.toggle('pin',pinned());
-    if(pinned())$('go').prepend($('frets'));
-  }
   slide();
   $('view').innerHTML=C.mode==='look'?seg('heat','顯示',[[false,'音名'],[true,'正確性'],['time','反應時間']]):'';
   $('start').textContent=C.mode==='look'?'打開指板':'開始遊戲';
@@ -972,7 +990,7 @@ function edge(t){
   if(!drag)return;
   const step=Math.min(t-(drag.t??t),60)*.3;drag.t=t;
   const N=$('neck'),b=N.getBoundingClientRect(),d=drag.x>b.right-36?step:drag.x<b.left+36?-step:0;
-  if(d&&drag.moved&&N.scrollWidth>N.clientWidth){const was=N.scrollLeft;N.scrollLeft+=d;if(N.scrollLeft!==was)follow()}
+  if(d&&drag.moved&&N.scrollWidth>N.clientWidth){const was=N.scrollLeft;N.scrollLeft+=d;if(N.scrollLeft!==was){drag.went=true;follow()}else if(drag.went){drag.went=false;spring(Math.sign(d)*16,true)}}
   drag.raf=requestAnimationFrame(edge);
 }
 function release(e){
@@ -997,24 +1015,50 @@ $('neck').addEventListener('pointermove',e=>{
 for(const t of['pointerup','pointercancel'])$('neck').addEventListener(t,release);
 /* Moving a long neck sideways: drag the line under it with anything, or the grey around it with a mouse (touch scrolls that natively) */
 let pan=null;
+/* Past either end the neck gives a little and springs back, so it is clear there is nothing more that way.
+   #lip fills the space it uncovers. */
+const give=x=>Math.sign(x)*Math.round(52*(1-Math.exp(-Math.abs(x)/130)));
+const riders=()=>[$('neck'),...$('lip').querySelectorAll('.pick')];
+function lip(x){
+  const N=$('neck'),b=N.getBoundingClientRect(),L=$('lip'),c=getComputedStyle(N),fr=span(),end=x>0;
+  L.style.cssText=`top:${b.top+scrollY}px;height:${b.height}px;${end?'right':'left'}:0;padding-block:${c.paddingTop} ${c.paddingBottom};grid-template-rows:${c.gridTemplateRows};--pad:${c.paddingTop};--n:${opens().length};--row:${N.style.getPropertyValue('--row')}`;
+  L.innerHTML=(end&&fr.at(-1)===LAST?'<div class="skin"></div><div class="plate"></div><i class="pick"></i>':end||fr[0]?'<div class="wood"></div>':'<div class="wood"></div><div class="head"></div>')+
+    opens().map((o,s)=>`<div class="run" style="--s:${s};--w:${strThick(o).toFixed(1)}px"></div>`).join('');
+  L.hidden=false;
+  /* The pickup has a far side, so unlike the rest it has to move along with the neck */
+  const p=L.querySelector('.pick');if(p)p.style.left=64-N.querySelector('.body').offsetWidth*.34+'px';
+}
+const spring=(x,out)=>{
+  $('neck').style.transform='';
+  if(still.matches||Math.abs(x)<1){$('lip').hidden=true;return}
+  if(out)lip(x);
+  const at=v=>({transform:`translateX(${-v}px)`});
+  const [a]=riders().map(e=>{e.style.transform='';return e.animate(out?[{...at(0),easing:'ease-out'},{...at(x),offset:.3,easing:'ease-in-out'},at(0)]:[{...at(x),easing:'cubic-bezier(.2,.8,.3,1)'},at(0)],out?420:320)});
+  a.onfinish=()=>{if(!pan?.over||!pan.on)$('lip').hidden=true};
+};
 function slideNeck(e){
   if(pan)cancelAnimationFrame(pan.raf);
-  if(screen!=='home'||e.button||$('neck').scrollWidth<=$('neck').clientWidth+1)return;
+  if(e.button||$('neck').scrollWidth<=$('neck').clientWidth+1)return;
   if(e.currentTarget===$('neck')&&(e.pointerType!=='mouse'||e.target.closest('.cell')))return;
-  pan={id:e.pointerId,x:e.clientX,t:e.timeStamp,v:0,on:true};e.currentTarget.setPointerCapture(e.pointerId);
+  pan={id:e.pointerId,x:e.clientX,t:e.timeStamp,v:0,on:true,pos:$('neck').scrollLeft,over:0};e.currentTarget.setPointerCapture(e.pointerId);
 }
 function moveNeck(e){
   if(!pan?.on||e.pointerId!==pan.id)return;
   const d=pan.x-e.clientX,t=Math.max(1,e.timeStamp-pan.t);
-  $('neck').scrollLeft+=d;pan.v=pan.v*.4+d/t*.6;pan.x=e.clientX;pan.t=e.timeStamp;
+  const N=$('neck'),max=N.scrollWidth-N.clientWidth;
+  pan.pos+=d;const to=Math.max(0,Math.min(max,pan.pos));const was=pan.over;pan.over=give(pan.pos-to);
+  if(!pan.over)$('lip').hidden=true;else if(Math.sign(was)!==Math.sign(pan.over))lip(pan.over);
+  N.scrollLeft=to;for(const e of riders())e.style.transform=pan.over?`translateX(${-pan.over}px)`:'';
+  pan.v=pan.v*.4+d/t*.6;pan.x=e.clientX;pan.t=e.timeStamp;
 }
 function letNeck(e){
   if(!pan?.on||e.pointerId!==pan.id)return;
   pan.on=false;
+  if(pan.over){spring(pan.over);return}
   if(still.matches||e.type!=='pointerup'||e.timeStamp-pan.t>80)return;
   /* Coast to a stop, like native scrolling */
   let was=performance.now(),at=$('neck').scrollLeft;const p=pan;
-  const go=t=>{const dt=Math.max(0,Math.min(t-was,40));was=t;at+=p.v*dt;p.v*=.996**dt;$('neck').scrollLeft=at;if(Math.abs(p.v)>.03)p.raf=requestAnimationFrame(go)};
+  const go=t=>{const dt=Math.max(0,Math.min(t-was,40));was=t;at+=p.v*dt;p.v*=.996**dt;$('neck').scrollLeft=at;const max=$('neck').scrollWidth-$('neck').clientWidth;if(at<0||at>max){spring(Math.sign(p.v)*Math.min(36,8+Math.abs(p.v)*16),true);return}if(Math.abs(p.v)>.03)p.raf=requestAnimationFrame(go)};
   p.raf=requestAnimationFrame(go);
 }
 for(const i of['peek','neck']){
@@ -1051,22 +1095,25 @@ $('set').onclick=$('view').onclick=e=>{
   change(b.id);
 };
 /* Home is often taller than the screen: say so, lead there, and lead back */
+/* Where the options start. Upright phones stop with the neck at the top of the screen, so it stays in view while the slider moves. */
+const spot=()=>scrollY+(mq.matches?$('neck').getBoundingClientRect().top:$('frets').getBoundingClientRect().top-16);
 function more(){
   const e=document.documentElement,room=e.scrollHeight-e.clientHeight,b=$('more');
   b.hidden=screen!=='home'||room<40;
-  const up=!b.hidden&&(scrollY>room-60||($('set').querySelector('section')?.getBoundingClientRect().top??1e4)<e.clientHeight*.4);
+  const up=!b.hidden&&scrollY>Math.min(room,spot())-30;
   b.classList.toggle('up',up);
   if(screen!=='home')return;
   const size=timed()?'60 秒':total()?total()+' 題':'不限題數',look=C.mode==='look',z=best[sig()],top=z?`最佳 ${z.ok} 題${timed()?'':`、${z.secs} 秒`}`:'';
-  b.children[0].textContent=up?'':[opens().length+' 弦',tuning()[1],C.nat?'自然音':'含升降',...look?[]:[size]].join('・');
-  b.children[1].textContent=up?'回到指板':'更改';
+  b.children[0].textContent=up?'':[`${C.lo}–${C.hi} 格`,opens().length+' 弦',tuning()[1],C.nat?'自然音':'含升降',...look?[]:[size]].join('・');
+  b.children[1].textContent=up?'回到最上面':'更改設定';
   $('sum').textContent=look?'':b.hidden?[timed()?'60 秒內答越多越好':total()?`這輪 ${total()} 題`:'不限題數，隨時可結束',top].filter(Boolean).join('，'):top;
 }
 $('more').onclick=()=>{
-  const to=$('more').classList.contains('up')?0:scrollY+$('set').querySelector('section').getBoundingClientRect().top-20;
+  const to=$('more').classList.contains('up')?0:spot();
   scrollTo({top:to,behavior:still.matches?'auto':'smooth'});
 };
-new ResizeObserver(()=>PANEL.style.setProperty('--bar',$('go').offsetHeight+'px')).observe($('go'));
+/* Measured with the options closed only, or the neck would resize while scrolling */
+new ResizeObserver(()=>$('more').classList.contains('up')||document.body.style.setProperty('--bar',$('go').offsetHeight+'px')).observe($('go'));
 addEventListener('scroll',more,{passive:true});addEventListener('resize',more);
 const openPaint=on=>{$('paint').classList.toggle('open',on);$('finish').setAttribute('aria-expanded',on)};
 $('paint').onclick=e=>{
