@@ -303,7 +303,7 @@ const TUNE={
 /* Ranges used to be a fixed list. Their numbers live on in saved settings and best scores, so those still match. */
 const OLD=['0-4','0-7','5-12','0-12','12-20','6-11','12-24','0-5'];
 const LAST=24,GAP=2;
-const MODES=[['find','找位置','給你音名，找出在哪一格'],['name','認音名','指板亮一格，說出是什麼音'],['all','找齊同音','把同一個音全部找出來'],['look','看指板','不計分，看音名、弱點和反應時間']];
+const MODES=[['find','找位置','給你音名，找出在哪一格'],['name','認音名','指板亮一格，說出是什麼音'],['all','找齊同音','把同一個音全部找出來'],['look','看指板','看音名、弱點、反應時間']];
 /* id, name, body fill, pickguard fill */
 const PAINT=[['red','紅色','#d0341f','#fff'],['burst','夕陽漸層','url(#sun)','#fff'],['black','黑色','#1b1b1f','#fff'],['cream','奶油白','#f3ecd6','#5a2618'],['blue','金屬藍','#3179b5','#fff'],['surf','衝浪綠','#9ad8c0','#fff'],['wood','原木','#dcae72','#1b1311']];
 const BODY='M13 3c-4 1-6 5-5 10 .6 3 1 5-1 8-3 4-4 7-3 11 1.5 5 8 6 16 6s14.5-1 16-6c1-4 0-7-3-11-2-3-1.6-5-1-8 .8-4-.5-7-3-8-2.500-.8-3.500 2-4 5h-8c-.5-3-1.500-7.700-4-7z';
@@ -348,24 +348,61 @@ const view=()=>mq.matches||(C.hi>12&&!roomy.matches)?[C.lo,C.hi]:[0,C.hi>12?LAST
 const span=()=>{const[a,b]=view();return Array.from({length:b-a+1},(_,i)=>a+i)};
 const cells=()=>opens().flatMap(o=>span().filter(f=>usable(o,f)&&(!C.nat||NAT.includes(pcOf(o,f)))).map(f=>({k:key(o,f),o,f,pc:pcOf(o,f)})));
 
-/* Plucked string (Karplus-Strong), rendered once per pitch */
-let ac,src;const bufs={};
+/* Plucked string built from its overtones. Where the string is plucked and picked up decides how strong each one is,
+   and high ones die away first, as on a real string. Rendered once per pitch. */
+function tone(m,gtr,sr){
+  const f0=440*2**((m-69)/12),len=Math.floor(sr*(gtr?2.8:3.2)),d=new Float32Array(len);
+  const at=gtr?.17:.21,pick=.13,cut=gtr?3000:1100,stiff=gtr?4e-5:9e-5,base=gtr?.6+f0/900:.5+f0/300,loss=gtr?1.4:3.6;
+  const bump=(f,c,w)=>Math.exp(-(((f-c)/w)**2));
+  for(let n=1;n<=60;n++){
+    const f=n*f0*Math.sqrt(1+stiff*n*n);if(f>Math.min(cut*4,sr*.45))break;
+    let a=Math.sin(n*Math.PI*at)*Math.sin(n*Math.PI*pick)/n/Math.sqrt(1+(f/cut)**4);
+    /* Guitar: wooden body. Bass: lift the overtones small speakers can still play */
+    a*=gtr?1+.8*bump(f,110,35)+.6*bump(f,215,60):1+.7*bump(f,180,120);
+    const r=base+loss*(f/1000)**1.3,w=2*Math.PI*f/sr,k=2*Math.cos(w);
+    /* Quick drop at first, then a long ring */
+    const e1=Math.exp(-r*2.2/sr),e2=Math.exp(-r*.75/sr);
+    let g1=a*.55,g2=a*.45,y1=-Math.sin(w),y2=-Math.sin(2*w);
+    for(let i=0;i<len;i++){const y=k*y1-y2;y2=y1;y1=y;d[i]+=y*(g1+g2);g1*=e1;g2*=e2;if((i&1023)===0&&Math.abs(g1+g2)<1e-5)break}
+  }
+  let mx=0;for(const v of d)mx=Math.max(mx,Math.abs(v));
+  /* Soft touch of the finger or pick, gentle overdrive for warmth, and a fade at the end */
+  const rise=sr*(gtr?.0015:.004),drive=gtr?.7:1.4,top=Math.tanh(drive),touch=gtr?.05:.07,dull=gtr?.35:.08;
+  let lp=0;
+  for(let i=0;i<len;i++){
+    lp+=dull*(Math.random()*2-1-lp);
+    const x=d[i]/mx+lp*touch*Math.exp(-i/(sr*(gtr?.006:.012)));
+    d[i]=.75*Math.tanh(drive*x)/top*(i<rise?.5-.5*Math.cos(Math.PI*i/rise):1)*Math.min(1,(len-i)/(sr*.6));
+  }
+  return d;
+}
+let ac,out,last;const bufs=new Map;
+/* A little room around the note, so it does not sound glued to the speaker */
+function room(){
+  const n=Math.floor(ac.sampleRate*.45),b=ac.createBuffer(2,n,ac.sampleRate),v=ac.createConvolver(),wet=ac.createGain();
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);let lp=0;for(let i=0;i<n;i++){lp+=.3*(Math.random()*2-1-lp);d[i]=lp*Math.exp(-i/(ac.sampleRate*.09))}}
+  /* Headroom: a new note, the end of the last one and the room add up */
+  v.buffer=b;out=ac.createGain();out.gain.value=.65;out.connect(ac.destination);out.connect(wet).connect(v).connect(ac.destination);out.wet=wet;
+}
+/* Let the last note go quietly: a hard stop clicks */
+function hush(){
+  if(!last)return;
+  const t=ac.currentTime,{src,env}=last;last=null;
+  env.gain.setTargetAtTime(0,t,.02);try{src.stop(t+.15)}catch{}
+}
 function pluck(m){
   if(!C.sound||mic.on)return;
   try{
-    ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();
-    const id=C.inst+m,f0=440*2**((m-69)/12),p=Math.round(ac.sampleRate/f0-.5);
-    if(!bufs[id]){
-      const sr=ac.sampleRate,len=Math.floor(sr*1.6),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0),soft=guitar()?.6:.35;
-      let lp=0;
-      for(let i=0;i<p;i++){lp+=soft*(Math.random()*2-1-lp);d[i]=lp}
-      for(let i=p;i<len;i++)d[i]=.997*.5*(d[i-p]+(i>p?d[i-p-1]:0));
-      let mx=0;for(const v of d)mx=Math.max(mx,Math.abs(v));
-      for(let i=0;i<len;i++)d[i]*=.8/mx*Math.min(1,(len-i)/(sr*.25));
-      bufs[id]=b;
+    if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();room()}
+    ac.resume();
+    const id=C.inst+m;
+    if(!bufs.has(id)){
+      const d=tone(m,guitar(),ac.sampleRate),b=ac.createBuffer(1,d.length,ac.sampleRate);b.getChannelData(0).set(d);
+      bufs.set(id,b);if(bufs.size>30)bufs.delete(bufs.keys().next().value);
     }
-    try{src?.stop()}catch{}
-    src=ac.createBufferSource();src.buffer=bufs[id];src.playbackRate.value=f0*(p+.5)/ac.sampleRate;src.connect(ac.destination);src.start();
+    hush();
+    const src=ac.createBufferSource(),env=ac.createGain();src.buffer=bufs.get(id);out.wet.gain.value=guitar()?.3:.12;
+    src.connect(env).connect(out);src.start();last={src,env};
   }catch{}
 }
 
@@ -708,7 +745,7 @@ async function micOn(){
     hp.type='highpass';hp.frequency.value=20;lp.type='lowpass';lp.frequency.value=guitar()?2200:900;
     an.fftSize=2**Math.ceil(Math.log2(ctx.sampleRate*.13));
     ctx.createMediaStreamSource(stream).connect(hp).connect(lp).connect(an);
-    try{src?.stop()}catch{}
+    hush();
     Object.assign(mic,{on:true,an,buf:new Float32Array(an.fftSize),hist:[0,0,0,0,0],since:9,quiet:0,run:0,cur:null,held:null,armed:false,note:''});
     stream.getAudioTracks()[0].onended=()=>{if(token===mic.token)micOff('輸入裝置中斷了，請重新開啟。')};
     mic.loop=setInterval(listen,FRAME);show(null);micUi();paint();devices();
