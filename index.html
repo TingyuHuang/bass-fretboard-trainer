@@ -89,7 +89,10 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 .cell.free:disabled{background:none}
 .open b:empty::after{content:attr(data-s);font-size:17px}
 .open b:empty{background:#efc88a}
-.cell b{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;line-height:1;color:#1b1311}
+.cell.buzz::before{visibility:hidden}
+.wave{grid-row:calc(var(--n) - var(--s));grid-column:var(--from)/-1;position:relative;width:100%;height:100%;overflow:visible;pointer-events:none}
+.wave path{fill:none}.wave .blur{fill:#e9e6e240}
+.cell b{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;line-height:1;color:#1b1311}
 .cell b:empty{width:30px;height:30px}
 @media(hover:hover){.cell:enabled:hover b:empty{background:#fff6}}
 .cell .on{background:#fff}.cell .same{background:var(--bad)}
@@ -243,6 +246,34 @@ function pluck(m){
   }catch{}
 }
 
+/* The string swings from the fretted spot towards the bridge, which lies past the right edge, and dies away */
+const still=matchMedia('(prefers-reduced-motion:reduce)'),waves={};
+function buzz(o,f){
+  const N=$('neck'),row=[...N.querySelectorAll(`.cell[data-o="${o}"]`)],at=row.findIndex(c=>+c.dataset.f===f);
+  if(still.matches||at<0)return;
+  waves[o]?.();
+  const first=f===0?1:at,part=row.slice(first),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','wave');svg.setAttribute('aria-hidden','true');
+  svg.style.cssText=`--s:${opens().indexOf(o)};--from:${first+1}`;
+  const thick=parseFloat(row[0].style.getPropertyValue('--w'));
+  svg.innerHTML=`<path class="blur"/><path stroke="#0006" stroke-width="${thick}" transform="translate(0 3)"/><path stroke="#d3d0cb" stroke-width="${thick}"/>`;
+  N.append(svg);part.forEach(c=>c.classList.add('buzz'));
+  const w=svg.clientWidth,h=svg.clientHeight,reach=w+N.clientWidth*.35,big=Math.min(h*.2,5+thick*1.3),[blur,shade,line]=svg.children;
+  const curve=a=>Array.from({length:25},(_,i)=>{const x=w*i/24;return x.toFixed(1)+' '+(h/2+a*Math.sin(Math.PI*x/reach)).toFixed(2)});
+  let id,t0;
+  const stop=()=>{cancelAnimationFrame(id);svg.remove();part.forEach(c=>c.classList.remove('buzz'));delete waves[o]};
+  const step=t=>{
+    t0??=t;const s=(t-t0)/1000,a=big*Math.exp(-s*4.5);
+    if(!svg.isConnected||s>.95)return stop();
+    const d='M'+curve(a*Math.cos(s*2*Math.PI*13)).join('L');
+    line.setAttribute('d',d);shade.setAttribute('d',d);
+    blur.setAttribute('d','M'+curve(a).join('L')+'L'+curve(-a).reverse().join('L')+'Z');
+    id=requestAnimationFrame(step);
+  };
+  waves[o]=stop;id=requestAnimationFrame(step);
+}
+const strum=(o,f)=>{pluck(o+f);if(C.mode==='find')buzz(o,f)};
+
 /* Questions lean towards positions that were missed or slow */
 function weight(k){const s=stat[k];return s?1+4*(s.m/s.n)+Math.min(s.t/4000,2):2.5}
 function pool(){
@@ -355,10 +386,10 @@ function wrong(limit){q.miss++;R.run=0;if(q.miss>=limit)reveal();else paint()}
 
 function tap(o,f){
   const k=key(o,f),pc=pcOf(o,f);
-  if(C.mode==='look'){pluck(o+f);pick=pick===pc?null:pc;return paint()}
-  if(R.done||q.over){pluck(o+f);return}
+  if(C.mode==='look'){strum(o,f);pick=pick===pc?null:pc;return paint()}
+  if(R.done||q.over){strum(o,f);return}
   if(C.mode==='name'||q.marks[k])return;
-  pluck(o+f);touch();
+  strum(o,f);touch();
   if(C.mode==='find'){
     if(o===q.o&&pc===q.pc){q.marks[k]=['ok',q.label];settle(q.miss===0)}
     else{q.hint='';q.marks[k]=['bad',plain(pc)];wrong(2)}
@@ -417,7 +448,7 @@ function listen(){
 }
 const goal=()=>cells().filter(c=>c.o===q.o&&c.pc===q.pc);
 function played(m,right){
-  const f=m-q.o,pc=m%12,k=key(q.o,f);touch();
+  const f=m-q.o,pc=m%12,k=key(q.o,f);touch();buzz(q.o,f);
   if(right){q.marks[k]=['ok',q.label];settle(q.miss===0);return}
   if(pc===q.pc){q.hint=`聽到 ${plain(pc)}，音名對，但八度不對。`;paint();return}
   q.hint=`聽到 ${plain(pc)}，再試一次。`;
