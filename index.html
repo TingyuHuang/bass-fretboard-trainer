@@ -17,15 +17,15 @@
 <style>
 :root{color-scheme:light dark;
 --body:light-dark(#c42d1d,#6b1510);--deep:light-dark(#9c1f12,#4a0d09);--guard:light-dark(#fff,#1d1a19);--ink:light-dark(#1b1311,#f6efec);--soft:light-dark(#5d504c,#b9aca7);--line:light-dark(#cfc7c4,#4b4340);--key:light-dark(#fff,#f3eeec);
---on:#fff;--off:#1b1311;--go:light-dark(#c42d1d,#e0483a);--goink:#fff;--ok:#1f7fd1;--bad:#ffcf33}
+--on:#fff;--off:#1b1311;--sky:light-dark(#efeae4,#5a5350);--go:light-dark(#c42d1d,#e0483a);--goink:#fff;--ok:#1f7fd1;--bad:#ffcf33}
 /* Body finishes. --on is text on the body, --off its inverse. Cream and natural wear a dark pickguard. */
 [data-paint=burst]{--body:light-dark(#3a150c,#240c07);--deep:light-dark(#230c07,#150604);--go:light-dark(#a3420f,#c05a1c)}
 [data-paint=burst] body{background:radial-gradient(ellipse 80% 460px at 50% 330px,light-dark(#a95a17,#8a4712),light-dark(#93330f,#5f210a) 52%,var(--body)) var(--body)}
-[data-paint=black]{--body:light-dark(#17171a,#0a0a0b);--deep:light-dark(#36363c,#29292e);--go:light-dark(#17171a,#f1eeea);--goink:light-dark(#fff,#17171a)}
-[data-paint=cream]{--body:light-dark(#efe7cf,#c9c1a8);--deep:light-dark(#dbd1b2,#b3aa8e);--on:#1b1311;--off:#fff;--guard:#3b1a12;--line:#75503f;--soft:#d3b5a8;--go:#efe7cf;--goink:#1b1311}
+[data-paint=black]{--sky:light-dark(#efeae4,#6b6b73);--body:light-dark(#17171a,#0a0a0b);--deep:light-dark(#36363c,#29292e);--go:light-dark(#17171a,#f1eeea);--goink:light-dark(#fff,#17171a)}
+[data-paint=cream]{--sky:light-dark(#2b2523,#5a5350);--body:light-dark(#efe7cf,#c9c1a8);--deep:light-dark(#dbd1b2,#b3aa8e);--on:#1b1311;--off:#fff;--guard:#3b1a12;--line:#75503f;--soft:#d3b5a8;--go:#efe7cf;--goink:#1b1311}
 [data-paint=blue]{--body:light-dark(#2b6ca3,#153f63);--deep:light-dark(#1d4f7c,#0d2b46);--go:light-dark(#2b6ca3,#3a7cb4)}
-[data-paint=surf]{--body:light-dark(#8fcdb5,#69a893);--deep:light-dark(#74b89f,#59957f);--on:#10201b;--off:#fff;--go:light-dark(#1f6b55,#8fcdb5);--goink:light-dark(#fff,#10201b)}
-[data-paint=wood]{--body:light-dark(#dcae72,#b98a53);--deep:light-dark(#c8985e,#a67a46);--on:#1b1311;--off:#fff;--go:#dcae72;--goink:#1b1311}
+[data-paint=surf]{--sky:light-dark(#2b2523,#5a5350);--body:light-dark(#8fcdb5,#69a893);--deep:light-dark(#74b89f,#59957f);--on:#10201b;--off:#fff;--go:light-dark(#1f6b55,#8fcdb5);--goink:light-dark(#fff,#10201b)}
+[data-paint=wood]{--sky:light-dark(#2b2523,#5a5350);--body:light-dark(#dcae72,#b98a53);--deep:light-dark(#c8985e,#a67a46);--on:#1b1311;--off:#fff;--go:#dcae72;--goink:#1b1311}
 [data-paint=wood] body{background:repeating-linear-gradient(91deg,#7a4a1c00 0 26px,#7a4a1c1c 30px 33px,#7a4a1c00 41px 58px) var(--body)}
 [data-paint=cream] :is(main,dialog),[data-paint=wood] :is(main,dialog){color-scheme:dark}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -95,8 +95,16 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 .dot i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9d3cb 60%,#a9a29b)}
 .cell{grid-row:calc(var(--n) - var(--s));grid-column:calc(var(--f) + 1);position:relative;display:grid;place-items:center;border-right:4px solid #c9c6c2}
 .cell.open{border-color:transparent}
-/* Past fret 24 the neck meets the body: end of the fretboard, a pickup, and the strings running on to the bridge */
-.body{grid-area:1/calc(var(--cols) + 1)/calc(var(--n) + 1)/-1;position:relative;border-left:max(5px,.8vw) solid #2d1914;box-shadow:inset 14px 0 12px -10px #0009;pointer-events:none}
+/* Past fret 24 the neck meets the body. The page is already painted as the body, so what gets drawn is the space
+   around the neck (--sky): its right edge is the outline of the two horns, with the pickguard inside. */
+#neck.joined{--pad:64px;padding-block:var(--pad);position:relative;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n)))}
+.joined .wood{box-shadow:0 8px 10px #0006}
+.sky,.horn{position:absolute;left:0;width:100%;height:var(--pad);pointer-events:none}
+.sky{grid-column:1/var(--at);background:var(--sky)}
+.horn{grid-column:var(--at)/-1;overflow:hidden}
+.up{top:0}.low{bottom:0}
+.horn .air{fill:var(--sky)}.horn .edge{fill:none;stroke:#fff8;stroke-width:2.5;vector-effect:non-scaling-stroke}.horn .plate{fill:var(--guard);stroke:#0005;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.body{grid-area:1/calc(var(--cols) + 1)/calc(var(--n) + 1)/-1;position:relative;background:var(--guard);border-left:max(5px,.8vw) solid #2d1914;box-shadow:inset 14px 0 12px -10px #0009;pointer-events:none}
 .body i{position:absolute;inset:3% 20% 3% 38%;border-radius:8px;background:linear-gradient(90deg,#2b2b2e,#0d0d0f);box-shadow:0 0 0 1px #fff4,0 4px 8px #0008}
 .run{grid-row:calc(var(--n) - var(--s));grid-column:calc(var(--cols) + 1);position:relative;pointer-events:none}
 .run::before{content:"";position:absolute;inset:calc(50% - var(--w)/2) 0 auto;height:var(--w);background:linear-gradient(#f4f2ef,#8d8883);box-shadow:0 3px 2px #0007}
@@ -201,6 +209,12 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 /* Whole neck on screen: markers shrink with the frets */
 .long .cell:not(.open) b,.long .cell:not(.open) b:empty,.long .cell .q,.long .cell .q:empty{width:min(calc(100% + 2px),38px);height:auto;aspect-ratio:1;font-size:12px}
 .long .dot i{width:14px;height:14px}
+/* With the body on show, the strings give up some height to the space around the neck */
+[data-screen=home] #neck.joined{grid-template-rows:repeat(var(--n),32px)}
+@media(max-width:640px){#neck.joined{--pad:50px}[data-screen=play] #neck.joined{grid-template-rows:repeat(var(--n),min(54px,300px/var(--n)))}}
+@media(max-height:500px) and (min-width:641px){#neck.joined{--pad:22px}
+[data-screen=play] #neck.joined{grid-template-rows:repeat(var(--n),min(35px,196px/var(--n)))}
+[data-screen=play]:has(#keys:not([hidden])) #neck.joined{grid-template-rows:repeat(var(--n),min(28px,112px/var(--n)))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 @media(max-width:640px){[data-screen=play] #name{flex:1 1 0;line-height:1.3;word-break:keep-all}}
 </style>
@@ -250,6 +264,10 @@ const MODES=[['find','找位置','給你音名，找出在哪一格'],['name','�
 const PAINT=[['red','紅色','#d0341f','#fff'],['burst','夕陽漸層','url(#sun)','#fff'],['black','黑色','#1b1b1f','#fff'],['cream','奶油白','#f3ecd6','#5a2618'],['blue','金屬藍','#3179b5','#fff'],['surf','衝浪綠','#9ad8c0','#fff'],['wood','原木','#dcae72','#1b1311']];
 const BODY='M13 3c-4 1-6 5-5 10 .6 3 1 5-1 8-3 4-4 7-3 11 1.5 5 8 6 16 6s14.5-1 16-6c1-4 0-7-3-11-2-3-1.6-5-1-8 .8-4-.5-7-3-8-2.500-.8-3.500 2-4 5h-8c-.5-3-1.500-7.700-4-7z';
 const bass=([,,fill,guard])=>`<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${BODY}" fill="${fill}" stroke="#0008" stroke-width="1"/><path d="M12 12c0 6 1 9-1 13 3 5 9 5 12 1 3 1 6 0 6-4-2-3-2-6-1-10z" fill="${guard}"/><path d="M18 0h4v17h-4z" fill="#3b231c"/><path d="M15 21h10M16 31h8" stroke="#8d8883" stroke-width="2.500"/></svg>`;
+/* Body outline above and below the end of the neck: the upper horn sweeps out along the neck, the lower side is cut back */
+const horn=(side,edge,plate)=>`<div class="sky ${side}"></div><svg class="horn ${side}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="air" d="${edge}L-1 101L-1 -1Z"/><path class="edge" d="${edge}"/><path class="plate" d="${plate}"/></svg>`;
+const HORNS=horn('up','M3 -1C3 12 10 17 20 22C34 29 42 46 43 68C43.500 82 45 92 48 101','M101 18L59 18C50 18 47 28 51 42C56 60 60 78 62 101L101 101Z')
+  +horn('low','M51 -1C52 22 57 36 60 56C62 72 62 86 61 101','M62 -1C63 20 69 34 72 54C74 70 74 86 73 101L101 101L101 -1Z');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let C={mode:'find',inst:'bass',n:4,g:6,tune:'std',on:[28,33,38,43],range:3,nat:true,acc:'mix',len:20,sound:true,heat:false,gate:1,dev:'',input:'tap',paint:'red',...load('bfb-cfg',{})};
@@ -600,10 +618,10 @@ function build(){
   $('name').textContent=screen==='home'?document.title:(screen==='result'?'成績結算：':'')+`${mode[1]}，${RANGE[C.range].join('–\u2060')}\u00a0格`+(tuning()===tunings()[0]?'':'，'+tuning()[1]);
   $('snd').textContent=C.sound?'聲音：開':'聲音：關';
   const fr=span(),O=opens(),N=$('neck'),end=fr[fr.length-1]===24;
-  N.style.setProperty('--n',O.length);N.classList.toggle('long',fr.length>13);
-  N.style.setProperty('--t',fr.map(f=>`minmax(0,${(f===0?.55:2**(-(f-fr[0])/20)).toFixed(3)}fr)`).join(' ')+(end?` minmax(0,${mq.matches?.8:fr.length>13?2.4:1.4}fr)`:''));N.style.setProperty('--cols',fr.length);
   const at=f=>f-fr[0];
-  N.innerHTML='<div class="wood"></div>'+(fr[0]===0?'<div class="head"></div>':'')+(end?'<div class="body"><i></i></div>'+O.map((o,s)=>`<div class="run" data-o="${o}" style="--s:${s};--w:${strThick(o).toFixed(1)}px"></div>`).join(''):'')+
+  N.style.setProperty('--n',O.length);N.classList.toggle('long',fr.length>13);
+  N.style.setProperty('--t',fr.map(f=>`minmax(0,${(f===0?.55:2**(-(f-fr[0])/20)).toFixed(3)}fr)`).join(' ')+(end?` minmax(0,${mq.matches?1.3:fr.length>13?2.8:1.8}fr)`:''));N.style.setProperty('--cols',fr.length);N.style.setProperty('--at',at(fr.length>13?17:20)+1);N.classList.toggle('joined',end);
+  N.innerHTML='<div class="wood"></div>'+(fr[0]===0?'<div class="head"></div>':'')+(end?HORNS+'<div class="body"><i></i></div>'+O.map((o,s)=>`<div class="run" data-o="${o}" style="--s:${s};--w:${strThick(o).toFixed(1)}px"></div>`).join(''):'')+
     fr.filter(f=>[3,5,7,9,12,15,17,19,21,24].includes(f)).map(f=>`<div class="dot" style="--f:${at(f)}">${f%12===0?'<i></i><i></i>':'<i></i>'}</div>`).join('')+
     O.map((o,s)=>fr.map(f=>`<button class="cell${f===0?' open':''}" data-o="${o}" data-f="${f}" style="--s:${s};--f:${at(f)};--w:${strThick(o).toFixed(1)}px" aria-label="${strName(o)} 弦${f?'第 '+f+' 格':'空弦'}"><b></b></button>`).join('')).join('');
   const nat=NAT.map((pc,i)=>`<button data-pc="${pc}" style="--k:${i*2+1}">${SH[pc]}</button>`).join('');
