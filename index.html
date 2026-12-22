@@ -261,8 +261,17 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 /* With the body on show, the strings give up some height to the space around the neck */
 [data-screen=home] #neck.framed{--pad:40px;grid-template-rows:repeat(var(--n),32px)}
 @media(max-width:640px){#neck.framed{--pad:50px}[data-screen=home] #neck.framed{--pad:28px}[data-screen=result] #neck.framed{--pad:18px}[data-screen=play] #neck.framed{grid-template-rows:repeat(var(--n),min(54px,300px/var(--n)))}}
+@media(max-width:640px){
+[data-screen=home] #neck.framed{grid-template-rows:repeat(var(--n),min(32px,168px/var(--n)))}
+.pin[data-screen=home] #go{position:fixed;left:0;right:0;bottom:0;margin:0;gap:2px;padding:12px 16px;border:0;border-radius:28px 28px 0 0;box-shadow:0 -6px 18px #0005}
+/* String spacing takes up the height left between the cards and the panel (--rest is everything else), so the two meet
+   without a sliver of options in between. svh does not change while the browser bars slide away. */
+.pin[data-screen=home]{--rest:585px}
+.pin[data-screen=home] #neck.framed{grid-template-rows:repeat(var(--n),clamp(20px,(100svh - var(--rest))/var(--n),60px))}
+.pin[data-screen=home] #frets{order:-2}.pin[data-screen=home] main{padding-bottom:calc(var(--bar,210px) + 12px)}
+.pin[data-screen=home] #sum{display:block!important;position:absolute;top:12px;right:16px;font-size:14px;color:var(--soft)}}
 /* Small phones: keep the fret slider clear of the start button */
-@media(max-width:640px) and (max-height:700px){[data-screen=home] #neck.framed{--pad:16px}[data-screen=home] main{padding-top:12px}#more{min-height:40px}#start{min-height:50px}#go{padding-bottom:8px}#go:has(#more:not([hidden])) #sum{display:none}}
+@media(max-width:640px) and (max-height:740px){.pin[data-screen=home]{--rest:519px}#modes{padding-block:4px 14px;gap:8px}#modes button{padding-block:8px}#peek{margin-top:8px}[data-screen=home] #neck.framed{--pad:16px}[data-screen=home] main{padding-top:12px}#more{min-height:40px}#start{min-height:50px}#go{padding-bottom:8px}#go:has(#more:not([hidden])) #sum{display:none}}
 /* Naming notes: the neck is only looked at, so on short screens it gives way to the answer keys */
 @media(min-height:501px){[data-screen=play]:has(#keys:not([hidden])) #neck.framed{--pad:24px;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n),28vh/var(--n)))}}
 @media(max-height:500px) and (min-width:641px){#neck.framed,[data-screen=home] #neck.framed{--pad:22px}
@@ -796,6 +805,10 @@ navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(mic.on)devices
 addEventListener('pagehide',()=>{if(mic.on)micOff()});
 
 /* Two real range inputs carry keyboard and screen reader use; pointer drags are handled on the track, so either end can be grabbed anywhere */
+const PANEL=document.querySelector('main');
+/* Upright phones: the slider joins the start button in a fixed panel, so it is never cut off whatever the neck above needs.
+   Judged by the screen, not the window, because the browser bars change the window height while scrolling. */
+const pinned=()=>mq.matches&&window.screen.height>=700;
 const slider=()=>`<fieldset id="frets"><legend>琴格：<output id="span"></output></legend><div id="dual">
   <div id="bar">${[3,5,7,9,12,15,17,19,21,24].map(f=>`<i style="--v:${f}"${f%12?'':' class="two"'}></i>`).join('')}<b id="fill"></b></div>
   <input type="range" id="lo" min="0" max="${LAST}" value="${C.lo}" aria-label="最低琴格"><input type="range" id="hi" min="0" max="${LAST}" value="${C.hi}" aria-label="最高琴格">
@@ -811,16 +824,16 @@ function setEnd(k,v){
   if(v!==C[k]){C[k]=v;peek=null;save('bfb-cfg',C);blank();build(true);paint()}
   slide();
 }
-$('set').addEventListener('input',e=>{if(e.target.id==='lo'||e.target.id==='hi')setEnd(e.target.id,+e.target.value)});
+PANEL.addEventListener('input',e=>{if(e.target.id==='lo'||e.target.id==='hi')setEnd(e.target.id,+e.target.value)});
 let grab=null;
 const under=e=>{const b=$('bar').getBoundingClientRect();return Math.max(0,Math.min(LAST,(e.clientX-b.x)/b.width*LAST))};
-$('set').addEventListener('pointerdown',e=>{
+PANEL.addEventListener('pointerdown',e=>{
   const d=e.target.closest('#dual');if(!d||e.button)return;
   const v=under(e);grab=Math.abs(v-C.lo)<Math.abs(v-C.hi)?'lo':'hi';
   d.setPointerCapture(e.pointerId);e.preventDefault();$(grab).focus({preventScroll:true});setEnd(grab,Math.round(v));
 });
-$('set').addEventListener('pointermove',e=>{if(grab)setEnd(grab,Math.round(under(e)))});
-for(const t of['pointerup','pointercancel'])$('set').addEventListener(t,()=>{grab=null});
+PANEL.addEventListener('pointermove',e=>{if(grab)setEnd(grab,Math.round(under(e)))});
+for(const t of['pointerup','pointercancel'])PANEL.addEventListener(t,()=>{grab=null});
 /* On a small screen a long range is wider than the page, so bring the asked fret into view */
 function reach(){
   const N=$('neck'),c=N.querySelector(`.cell[data-o="${q.o}"][data-f="${q.f}"]`);
@@ -866,6 +879,11 @@ function build(keep){
     (C.mode==='look'?'':seg('len','一輪',[[5,'5 題'],[10,'10 題'],[20,'20 題'],[60,'60 秒'],[0,'不限']]))+
     (C.mode==='find'?seg('input','作答方式',[['tap','點指板'],['bass',guitar()?'彈吉他（麥克風）':'彈 Bass（麥克風）']]):'')+
     seg('sound','遊戲音效',[[true,'開'],[false,'關']])+'</section>';
+  if(!keep){
+    $('go').querySelector('#frets')?.remove();
+    document.body.classList.toggle('pin',pinned());
+    if(pinned())$('go').prepend($('frets'));
+  }
   slide();
   $('view').innerHTML=C.mode==='look'?seg('heat','顯示',[[false,'音名'],[true,'正確性'],['time','反應時間']]):'';
   $('start').textContent=C.mode==='look'?'打開指板':'開始遊戲';
@@ -887,7 +905,7 @@ function paint(){
     if(peek){
       const{o,f}=peek,pc=pcOf(o,f);
       $('peek').textContent=`${strName(o)} 弦${f?`第 ${f} 格`:'空弦'}：${SH[pc]}${SH[pc]===FL[pc]?'':' 或 '+FL[pc]}`;
-    }else $('peek').textContent='點琴格聽音、看音名，按住沿弦拖可滑音'+($('neck').scrollWidth>$('neck').clientWidth+1?'。拖灰色區域可捲動指板':'');
+    }else $('peek').textContent=$('neck').scrollWidth>$('neck').clientWidth+1?'沿弦拖滑音，拖灰色區捲動':'點琴格聽音，沿弦拖可滑音';
     more();
     return;
   }
@@ -1011,6 +1029,7 @@ $('more').onclick=()=>{
   const to=$('more').classList.contains('up')?0:scrollY+$('set').querySelector('section').getBoundingClientRect().top-20;
   scrollTo({top:to,behavior:still.matches?'auto':'smooth'});
 };
+new ResizeObserver(()=>PANEL.style.setProperty('--bar',$('go').offsetHeight+'px')).observe($('go'));
 addEventListener('scroll',more,{passive:true});addEventListener('resize',more);
 const openPaint=on=>{$('paint').classList.toggle('open',on);$('finish').setAttribute('aria-expanded',on)};
 $('paint').onclick=e=>{
