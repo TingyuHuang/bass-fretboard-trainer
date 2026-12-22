@@ -82,6 +82,8 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 [data-screen=home] #neck{grid-template-rows:repeat(var(--n),36px)}
 [data-screen=home] .cell b{max-width:30px;max-height:30px;font-size:min(14px,var(--mk,40px)*.6)}
 [data-screen=home] main{margin-top:10px}
+/* Sideways drags on the strings are slides; the space around the neck still scrolls it */
+[data-screen=home] .cell{touch-action:pan-y;-webkit-touch-callout:none}[data-screen=home] #neck{user-select:none;-webkit-user-select:none}
 #peek{margin:18px 0 0;text-align:center;font-weight:700;min-height:24px}
 #top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 32px;padding-block:8px 20px;min-height:116px}
 #ask{font-size:clamp(32px,6vw,52px);line-height:1.1;font-weight:900;margin:0}
@@ -403,8 +405,14 @@ function pluck(m){
     }
     hush();
     const src=ac.createBufferSource(),env=ac.createGain();src.buffer=bufs.get(id);out.wet.gain.value=guitar()?.3:.12;
-    src.connect(env).connect(out);src.start();last={src,env};
+    src.connect(env).connect(out);src.start();
+    const v=last={src,env,m,at:ac.currentTime};src.onended=()=>{if(last===v)last=null};
   }catch{}
+}
+/* Slide the ringing note to another pitch. Once it has died away, pluck again. */
+function glide(m){
+  if(!last||mic.on||ac.currentTime-last.at>2.5)return pluck(m);
+  last.src.playbackRate.setTargetAtTime(2**((m-last.m)/12),ac.currentTime,.012);
 }
 
 /* The string swings from the fretted spot towards the bridge, which lies past the right edge, and dies away */
@@ -869,7 +877,7 @@ function paint(){
     if(peek){
       const{o,f}=peek,pc=pcOf(o,f);
       $('peek').textContent=`${strName(o)} 弦${f?`第 ${f} 格`:'空弦'}：${SH[pc]}${SH[pc]===FL[pc]?'':' 或 '+FL[pc]}`;
-    }else $('peek').textContent='點琴格，聽聲音、看音名';
+    }else $('peek').textContent='點琴格聽音、看音名，按住沿弦拖可滑音'+($('neck').scrollWidth>$('neck').clientWidth+1?'。拖灰色區域可捲動指板':'');
     const b=best[sig()];
     $('sum').textContent=C.mode==='look'?'':(timed()?'60 秒內答越多越好':total()?`這輪 ${total()} 題`:'不限題數，隨時可結束')+(b?`，最佳 ${b.ok} 題${timed()?'':`、${b.secs} 秒`}`:'');
     return;
@@ -913,7 +921,47 @@ function hud(){
   $('hud').innerHTML=rows.map(([v,t])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
 }
 
-$('neck').onclick=e=>{const b=e.target.closest('.cell');if(b)tap(+b.dataset.o,+b.dataset.f)};
+/* Home: press a fret and drag along the string to slide. Steps from fret to fret, as on a fretted neck. */
+let drag=null,pressed=false;
+const press=()=>{if(!drag||drag.on)return;clearTimeout(drag.wait);drag.on=true;tap(drag.o,drag.f)};
+function follow(){
+  const row=[...$('neck').querySelectorAll(`.cell[data-o="${drag.o}"]`)],c=row.find(c=>drag.x<c.getBoundingClientRect().right)||row.at(-1),f=+c.dataset.f;
+  if(f===drag.f)return;
+  press();drag.f=f;peek={o:drag.o,f};glide(drag.o+f);buzz(drag.o,f);paint();
+}
+/* A long range is wider than a phone: holding near the edge brings in more frets */
+function edge(t){
+  if(!drag)return;
+  const step=Math.min(t-(drag.t??t),60)*.3;drag.t=t;
+  const N=$('neck'),b=N.getBoundingClientRect(),d=drag.x>b.right-36?step:drag.x<b.left+36?-step:0;
+  if(d&&drag.moved&&N.scrollWidth>N.clientWidth){const was=N.scrollLeft;N.scrollLeft+=d;if(N.scrollLeft!==was)follow()}
+  drag.raf=requestAnimationFrame(edge);
+}
+function release(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  if(e.type==='pointerup'){press();ac?.resume()}
+  clearTimeout(drag.wait);cancelAnimationFrame(drag.raf);drag=null;
+  setTimeout(()=>{pressed=false},60);
+}
+$('neck').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.cell');if(screen!=='home'||!b||e.button||drag)return;
+  pressed=true;
+  drag={id:e.pointerId,o:+b.dataset.o,f:+b.dataset.f,x:e.clientX,x0:e.clientX};
+  $('neck').setPointerCapture(e.pointerId);
+  /* A finger may be about to scroll the page, so give it a moment before making a sound */
+  if(e.pointerType==='mouse')press();else drag.wait=setTimeout(press,80);
+  drag.raf=requestAnimationFrame(edge);
+});
+$('neck').addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  drag.x=e.clientX;if(Math.abs(drag.x-drag.x0)>6){drag.moved=true;follow()}
+});
+for(const t of['pointerup','pointercancel'])$('neck').addEventListener(t,release);
+$('neck').onclick=e=>{
+  /* Pointer presses on home were played already; this still serves the keyboard and screen readers */
+  if(screen==='home'&&pressed){pressed=false;return}
+  const b=e.target.closest('.cell');if(b)tap(+b.dataset.o,+b.dataset.f);
+};
 $('keys').onclick=e=>{const b=e.target.closest('button');if(b)answer(+b.dataset.pc)};
 $('acts').onclick=$('next').onclick=e=>{
   const i=e.target.id;
