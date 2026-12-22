@@ -3,16 +3,26 @@
 <head>
 <meta charset="utf-8">
 <title>貝斯指板練習</title>
-<meta name="claude:search" content="練習記住貝斯指板音名位置的小遊戲。玩家在指板上點出指定的音、辨認亮起的位置，或找齊同一個音的所有位置，並可看熟練度圖；也能開麥克風，直接彈貝斯作答。先在主畫面選玩法與範圍，再進入遊戲，結束後有成績結算。畫面是紅色琴身、深色玫瑰木指板與白色護板。也可稱為 bass fretboard trainer、指板記憶遊戲、音名測驗。">
+<meta name="claude:search" content="練習記住貝斯指板音名位置的小遊戲。玩家在指板上點出指定的音、辨認亮起的位置，或找齊同一個音的所有位置，並可看熟練度圖；也能開麥克風，直接彈貝斯作答。先在主畫面選玩法與範圍，再進入遊戲，結束後有成績結算。畫面像一把貝斯：琴身、深色玫瑰木指板與護板，琴身有紅、夕陽漸層、黑、奶油白、金屬藍、衝浪綠、原木七種配色可換。也可稱為 bass fretboard trainer、指板記憶遊戲、音名測驗。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Rubik:wght@600;800&display=swap">
 <style>
 :root{color-scheme:light dark;
 --body:light-dark(#c42d1d,#6b1510);--deep:light-dark(#9c1f12,#4a0d09);--guard:light-dark(#fff,#1d1a19);--ink:light-dark(#1b1311,#f6efec);--soft:light-dark(#5d504c,#b9aca7);--line:light-dark(#cfc7c4,#4b4340);--key:light-dark(#fff,#f3eeec);
---ok:#1f7fd1;--bad:#ffcf33}
+--on:#fff;--off:#1b1311;--go:light-dark(#c42d1d,#e0483a);--goink:#fff;--ok:#1f7fd1;--bad:#ffcf33}
+/* Body finishes. --on is text on the body, --off its inverse. Cream and natural wear a dark pickguard. */
+[data-paint=burst]{--body:light-dark(#3a150c,#240c07);--deep:light-dark(#230c07,#150604);--go:light-dark(#a3420f,#c05a1c)}
+[data-paint=burst] body{background:radial-gradient(ellipse 80% 460px at 50% 330px,light-dark(#a95a17,#8a4712),light-dark(#93330f,#5f210a) 52%,var(--body)) var(--body)}
+[data-paint=black]{--body:light-dark(#17171a,#0a0a0b);--deep:light-dark(#36363c,#29292e);--go:light-dark(#17171a,#f1eeea);--goink:light-dark(#fff,#17171a)}
+[data-paint=cream]{--body:light-dark(#efe7cf,#c9c1a8);--deep:light-dark(#dbd1b2,#b3aa8e);--on:#1b1311;--off:#fff;--guard:#3b1a12;--line:#75503f;--soft:#d3b5a8;--go:#efe7cf;--goink:#1b1311}
+[data-paint=blue]{--body:light-dark(#2b6ca3,#153f63);--deep:light-dark(#1d4f7c,#0d2b46);--go:light-dark(#2b6ca3,#3a7cb4)}
+[data-paint=surf]{--body:light-dark(#8fcdb5,#69a893);--deep:light-dark(#74b89f,#59957f);--on:#10201b;--off:#fff;--go:light-dark(#1f6b55,#8fcdb5);--goink:light-dark(#fff,#10201b)}
+[data-paint=wood]{--body:light-dark(#dcae72,#b98a53);--deep:light-dark(#c8985e,#a67a46);--on:#1b1311;--off:#fff;--go:#dcae72;--goink:#1b1311}
+[data-paint=wood] body{background:repeating-linear-gradient(91deg,#7a4a1c00 0 26px,#7a4a1c1c 30px 33px,#7a4a1c00 41px 58px) var(--body)}
+[data-paint=cream] :is(main,dialog),[data-paint=wood] :is(main,dialog){color-scheme:dark}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--body);color:#fff;font:500 16px/1.5 Rubik,"Noto Sans TC","PingFang TC",sans-serif;overflow-x:clip}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--body);color:var(--on);font:500 16px/1.5 Rubik,"Noto Sans TC","PingFang TC",sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:-3px;box-shadow:0 0 0 3px #000}
 .pad{padding-inline:max(16px,4vw)}
@@ -20,28 +30,34 @@ header{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding-block
 h1{font-size:20px;font-weight:900;margin:0}
 h1:focus{outline:0}
 body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-screen=result]) .s{display:none!important}
-#exit,#snd{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid #fff;font-weight:700}
+#exit,#snd{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid;font-weight:700}
 #exit{order:-1}#snd{margin-left:auto}
 [data-screen=home] h1{font-size:clamp(32px,6vw,48px);line-height:1.1;padding-top:10px}
 #modes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding-block:8px 22px}
 #modes button{text-align:left;padding:14px 16px;border-radius:16px;background:var(--deep);line-height:1.35;font-size:15px}
 #modes b{display:block;font-size:21px;font-weight:900;margin-bottom:2px}
-#modes button[aria-pressed=true]{background:#fff;color:#1b1311}
+#modes button[aria-pressed=true]{background:var(--on);color:var(--off)}
+#paint{margin-left:auto;text-align:right}
+#paint p{margin:0 0 2px;font-size:14px}
+#paint div{display:flex;gap:2px}
+#paint button{width:44px;height:48px;display:grid;place-items:center;border-radius:12px;border:2px solid transparent}
+#paint button[aria-pressed=true]{border-color:var(--on)}
+#paint svg{width:34px;height:36px;overflow:visible}
 @media(max-width:820px){#modes{grid-template-columns:1fr 1fr}}
 #res{display:grid;grid-template-columns:auto 1fr;gap:16px 56px;align-items:end;padding-block:6px 24px}
-#flag{display:inline-block;padding:4px 14px;border-radius:16px;background:#fff;color:#1b1311;font-weight:700}
-#flag.part{background:var(--bad)}
+#flag{display:inline-block;padding:4px 14px;border-radius:16px;background:var(--on);color:var(--off);font-weight:700}
+#flag.part{background:var(--bad);color:#1b1311}
 #score{margin:8px 0 0;font-size:clamp(64px,11vw,112px);line-height:.95;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 #score small{font-size:.3em}
 #say{margin:8px 0 0;font-size:17px}
 #nums{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 20px;margin:0}
-#nums div{display:flex;flex-direction:column-reverse;border-top:2px solid #fff6;padding-top:8px;justify-content:flex-end}
+#nums div{display:flex;flex-direction:column-reverse;border-top:2px solid color-mix(in srgb,var(--on) 40%,transparent);padding-top:8px;justify-content:flex-end}
 #nums dt{font-size:14px}#nums dd{margin:0;font-size:26px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}
 [data-screen=result] #neck{grid-template-rows:repeat(var(--n),44px) 28px}
 [data-screen=result] .cell b{max-width:36px;max-height:36px}
 #next{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:28px}
 #next button{min-height:52px;padding:0 26px;border-radius:26px;border:2px solid var(--ink);font-weight:700}
-#next #again{background:light-dark(#c42d1d,#e0483a);border-color:transparent;color:#fff}
+#next #again{background:var(--go);border-color:transparent;color:var(--goink)}
 #per{max-width:560px;margin:0 auto}
 #per h2{font-size:20px;font-weight:900;margin:0 0 8px}
 #per div{display:grid;grid-template-columns:76px 1fr 64px;gap:12px;align-items:center;min-height:32px}
@@ -58,7 +74,7 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 #hud dt{font-size:14px}#hud dd{margin:0;font-size:26px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
 #acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #acts:empty{display:none}
-#acts button{min-height:44px;padding:0 18px;border-radius:22px;background:#fff;color:#1b1311;font-weight:700}
+#acts button{min-height:44px;padding:0 18px;border-radius:22px;background:var(--on);color:var(--off);font-weight:700}
 
 /* neck */
 #neck{display:grid;grid-template-columns:var(--t);grid-template-rows:repeat(var(--n),clamp(46px,8.2vw,80px)) 30px}
@@ -90,11 +106,11 @@ main::before{left:24px}main::after{right:24px}
 #keys{display:grid;grid-template-columns:repeat(14,1fr);grid-template-rows:56px 56px;gap:6px;max-width:860px;margin:0 auto 30px}
 #keys[hidden]{display:none}
 #keys button{grid-row:2;grid-column:var(--k)/span 2;border-radius:6px 6px 14px 14px;background:var(--key);color:#1b1311;border:2px solid #1b1311;font-weight:800;font-size:20px}
-#keys .blk{grid-row:1;background:#1b1311;color:#fff;font-size:14px;line-height:1.2;border-color:light-dark(#1b1311,#8b7f7a)}
+#keys .blk{grid-row:1;background:#1b1311;color:#fff;font-size:14px;line-height:1.2;border-color:light-dark(#1b1311,#a3958f)}
 #keys button.ok{background:var(--ok);color:#fff}#keys button.bad{background:var(--bad);color:#1b1311}
 #bass{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:center;max-width:1000px;margin:0 auto 28px}
 #bass[hidden],#live[hidden]{display:none}
-#mic{min-height:48px;padding:0 22px;border-radius:24px;background:light-dark(#c42d1d,#e0483a);color:#fff;font-weight:700}
+#mic{min-height:48px;padding:0 22px;border-radius:24px;background:var(--go);color:var(--goink);font-weight:700}
 #mic[aria-pressed=true]{background:var(--ink);color:var(--guard)}
 #mic[aria-pressed=true]::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:#ff4a38;margin-right:9px}
 #note{margin:0;max-width:52ch;font-size:14px;color:var(--soft)}
@@ -115,7 +131,7 @@ main::before{left:24px}main::after{right:24px}
 #view{display:flex;justify-content:center}
 #go{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:center;background:var(--guard);padding-block:14px;margin-top:20px;z-index:2}
 #go p{margin:0}
-#start{min-height:56px;padding:0 44px;border-radius:28px;background:light-dark(#c42d1d,#e0483a);color:#fff;font-size:20px;font-weight:900}
+#start{min-height:56px;padding:0 44px;border-radius:28px;background:var(--go);color:var(--goink);font-size:20px;font-weight:900}
 dialog{border:0;border-radius:20px;padding:24px;max-width:min(400px,calc(100vw - 32px));background:var(--guard);color:var(--ink)}
 dialog::backdrop{background:#000a}
 dialog p{margin:0 0 18px}dialog strong{display:block;font-size:22px;font-weight:900}
@@ -130,7 +146,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:var(-
 #wipe{text-decoration:underline;min-height:44px;padding:0 6px}
 
 @media(max-width:640px){
-header{gap:8px 12px}#exit,#snd{padding:0 13px}[data-screen=play] h1{font-size:17px}
+header{gap:8px 12px}#paint{margin:0;text-align:left;width:100%}#paint div{justify-content:space-between}#exit,#snd{padding:0 13px}[data-screen=play] h1{font-size:17px}
 body:not([data-screen=play]) main::before,body:not([data-screen=play]) main::after{display:none}
 #set{grid-template-columns:1fr}#go{flex-direction:column}#res{grid-template-columns:1fr}#nums{grid-template-columns:repeat(3,1fr);gap:12px}#nums dd{font-size:22px}#next button{width:100%}#start{width:100%}#modes button{padding:12px}
 #top{min-height:0;padding-bottom:12px;align-items:center;gap:8px 16px}#top>div{display:contents}#ask,#sub{width:100%;margin:0}#acts{order:2;margin:0}#acts button{padding:0 14px}#hud{gap:20px}#hud dd{font-size:22px}
@@ -155,7 +171,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 </style>
 </head>
 <body data-screen="home">
-<header class="pad"><h1 id="name" tabindex="-1">貝斯指板練習</h1><button id="exit" class="p">離開</button><button id="snd" class="p"></button></header>
+<header class="pad"><h1 id="name" tabindex="-1">貝斯指板練習</h1><div id="paint" class="h" role="group" aria-label="琴身顏色"></div><button id="exit" class="p">離開</button><button id="snd" class="p"></button></header>
 <nav id="modes" class="pad h" aria-label="選玩法"></nav>
 <section id="top" class="pad p">
   <div aria-live="polite"><p id="ask"></p><p id="sub"></p><div id="acts"></div></div>
@@ -184,9 +200,12 @@ const NAT=[0,2,4,5,7,9,11];
 const TUNE={4:[28,33,38,43],5:[23,28,33,38,43],6:[23,28,33,38,43,48]};
 const RANGE=[[0,4],[0,7],[5,12],[0,12],[12,20],[6,11]];
 const MODES=[['find','找位置','給你音名，找出在哪一格'],['name','認音名','指板亮一格，說出是什麼音'],['all','找齊同音','把同一個音全部找出來'],['look','看指板','不計分，看音名和自己的弱點']];
+/* id, name, body fill, pickguard fill */
+const PAINT=[['red','紅色','#d0341f','#fff'],['burst','夕陽漸層','url(#sun)','#fff'],['black','黑色','#1b1b1f','#fff'],['cream','奶油白','#f3ecd6','#5a2618'],['blue','金屬藍','#3179b5','#fff'],['surf','衝浪綠','#9ad8c0','#fff'],['wood','原木','#dcae72','#1b1311']];
+const BODY='M13 3c-4 1-6 5-5 10 .6 3 1 5-1 8-3 4-4 7-3 11 1.5 5 8 6 16 6s14.5-1 16-6c1-4 0-7-3-11-2-3-1.6-5-1-8 .8-4-.5-7-3-8-2.500-.8-3.500 2-4 5h-8c-.5-3-1.500-7.700-4-7z';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let C={mode:'find',n:4,on:[28,33,38,43],range:3,nat:true,acc:'mix',len:20,sound:true,heat:false,gate:1,dev:'',input:'tap',...load('bfb-cfg',{})};
+let C={mode:'find',n:4,on:[28,33,38,43],range:3,nat:true,acc:'mix',len:20,sound:true,heat:false,gate:1,dev:'',input:'tap',paint:'red',...load('bfb-cfg',{})};
 let stat=load('bfb-stat',{}),best=load('bfb-best',{});
 let R,q,timer=0,pick=null,screen='home',paused=0;
 const mic={on:false,token:0};
@@ -465,6 +484,8 @@ navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(mic.on)devices
 addEventListener('pagehide',()=>{if(mic.on)micOff()});
 
 function build(){
+  document.documentElement.dataset.paint=C.paint;
+  $('paint').innerHTML=`<p>琴身顏色：${PAINT.find(p=>p[0]===C.paint)?.[1]||''}</p><div>`+PAINT.map(([v,t,a,g])=>`<button id="c-${v}" data-v="${v}" aria-label="${t}" title="${t}" aria-pressed="${C.paint===v}"><svg viewBox="0 0 40 40" aria-hidden="true">${v==='burst'?'<defs><radialGradient id="sun"><stop offset=".25" stop-color="#f0a92e"/><stop offset=".68" stop-color="#b03a12"/><stop offset="1" stop-color="#200b07"/></radialGradient></defs>':''}<path d="${BODY}" fill="${a}" stroke="#0008" stroke-width="1"/><path d="M12 12c0 6 1 9-1 13 3 5 9 5 12 1 3 1 6 0 6-4-2-3-2-6-1-10z" fill="${g}"/><path d="M18 0h4v17h-4z" fill="#3b231c"/><path d="M15 21h10M16 31h8" stroke="#8d8883" stroke-width="2.500"/></svg></button>`).join('')+'</div>';
   document.body.dataset.screen=screen;micUi();
   const mode=MODES.find(m=>m[0]===C.mode);
   $('name').textContent=screen==='home'?'貝斯指板練習':(screen==='result'?'成績結算：':'')+`${mode[1]}，${RANGE[C.range].join('–')} 格`;
@@ -567,6 +588,7 @@ $('set').onclick=$('view').onclick=e=>{
   if(k==='n')C.on=[...TUNE[C.n]];
   change(b.id);
 };
+$('paint').onclick=e=>{const b=e.target.closest('button');if(b){C.paint=b.dataset.v;change(b.id)}};
 $('start').onclick=()=>enter();
 $('exit').onclick=askQuit;
 $('snd').onclick=()=>{C.sound=!C.sound;save('bfb-cfg',C);build();paint()};
