@@ -645,7 +645,7 @@ function wrong(limit){q.miss++;R.run=0;if(q.miss>=limit)reveal();else paint()}
 function tap(o,f){
   if(screen==='home'){peek={o,f};pluck(o+f);buzz(o,f);return paint()}
   const k=key(o,f),pc=pcOf(o,f);
-  if(C.mode==='look'){strum(o,f);pick=pick===pc?null:pc;return paint()}
+  if(C.mode==='look'){strum(o,f);pick=pc;return paint()}
   if(R.done||q.over){strum(o,f);return}
   if(C.mode==='name'||q.marks[k])return;
   strum(o,f);touch();
