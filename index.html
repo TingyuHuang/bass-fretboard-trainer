@@ -356,7 +356,8 @@ function settle(good){
     save('bfb-stat',stat);
   }
   paint();
-  timer=setTimeout(go,good?650:1700);
+  /* A full set of positions takes longer to look over than a single one */
+  timer=setTimeout(go,C.mode==='all'?(good?2000:3000):good?650:1700);
 }
 function go(){if(total()&&R.n>=total())finish();else next()}
 function sig(){return[C.mode,C.n,C.on.join(),C.range,C.nat,R.len].join('|')}
