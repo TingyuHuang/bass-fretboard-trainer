@@ -139,6 +139,7 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 .cell .on{background:#fff}.cell .same{background:var(--bad)}
 .cell .ok{background:var(--ok);color:#fff}.cell .bad{background:var(--bad);border-radius:10px}
 .cell .q,.cell .q:empty{width:min(40px,var(--mk,40px));height:min(40px,var(--mk,40px));background:#fff;box-shadow:0 0 0 min(5px,var(--mk,40px)*.16) #fff6;animation:p 1.1s infinite alternate}
+.cell .t1{background:#4cc96b}.cell .t2{background:#ffd93b}.cell .t3{background:#ff8f1f}.cell .t4{background:#cf2222;color:#fff}
 .cell .none{background:#8b7f7a;color:#fff}
 @keyframes p{to{box-shadow:0 0 0 9px #fff3}}
 
@@ -877,7 +878,7 @@ function paint(){
   if(look){
     M={};
     for(const c of cells()){
-      if(C.heat==='time'){const t=quick(stat[c.k])/1000;M[c.k]=t?[t<=2?'ok':t<=4?'on':'bad',t<9.95?t.toFixed(1):Math.round(t)]:['none','–']}
+      if(C.heat==='time'){const t=Math.round(quick(stat[c.k])/100)/10;M[c.k]=t?[t<=1?'t1':t<=3?'t2':t<=5?'t3':'t4',t<9.95?t.toFixed(1):Math.round(t)]:['none','–']}
       else if(C.heat){const s=stat[c.k],p=s?Math.round(100*(1-s.m/s.n)):0;M[c.k]=s?[p>=85?'ok':p>=60?'on':'bad',p]:['none','–']}
       else M[c.k]=[c.pc===pick?'same':'on',plain(c.pc)];
     }
@@ -893,7 +894,7 @@ function paint(){
   for(const b of $('keys').children){const pc=+b.dataset.pc;b.className=(b.classList.contains('blk')?'blk ':'')+(q?.bad?.includes(pc)?'bad':q?.over&&pc===q.pc?'ok':'')}
   if(screen==='result')return result();
   let a,s,act='';
-  if(look){a=pick===null?(C.heat==='time'?'反應時間':C.heat?'熟練度':'看指板'):plain(pick)+' 的位置';s=C.heat==='time'?'藍色 2 秒內、白色 4 秒內、黃色更慢、灰色還沒有紀錄':C.heat?'藍色熟、白色普通、黃色要加強、灰色還沒練過':'先看熟，再回主畫面選別的玩法測自己'}
+  if(look){a=pick===null?(C.heat==='time'?'反應時間':C.heat?'熟練度':'看指板'):plain(pick)+' 的位置';s=C.heat==='time'?'綠色 1 秒內、黃色 3 秒內、橘色 5 秒內、紅色更慢、灰色還沒有紀錄':C.heat?'藍色熟、白色普通、黃色要加強、灰色還沒練過':'先看熟，再回主畫面選別的玩法測自己'}
   else{
     a=C.mode==='find'?`${strName(q.o)} 弦上的${which(q.k)} ${q.label}`:C.mode==='name'?'亮起的是什麼音？':`找齊所有 ${q.label}`;
     const left=C.mode==='all'?q.need.filter(k=>!q.marks[k]).length:0;
