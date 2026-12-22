@@ -67,6 +67,7 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 #score{margin:8px 0 0;font-size:clamp(64px,11vw,112px);line-height:.95;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 #score small{font-size:.3em}
 #say{margin:8px 0 0;font-size:17px}
+#out{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}#out button{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid;font-weight:700}#told{font-size:14px}
 #nums{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 20px;margin:0}
 #nums div{display:flex;flex-direction:column-reverse;border-top:2px solid color-mix(in srgb,var(--on) 40%,transparent);padding-top:8px;justify-content:flex-end}
 #nums dt{font-size:14px}#nums dd{margin:0;font-size:26px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}
@@ -243,6 +244,8 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 #marks span{position:absolute;left:calc(var(--v)/24*100%);transform:translateX(-50%)}
 /* Whole neck on screen: markers shrink with the frets */
 .long .cell:not(.open) b,.long .cell:not(.open) b:empty,.long .cell .q,.long .cell .q:empty{width:min(100% + 2px,38px,var(--mk,40px));height:auto;aspect-ratio:1;font-size:min(12px,var(--mk,40px)*.6)}
+/* Frets are narrow here, so open strings stay behind the nut instead of covering fret 1 */
+.long .cell.open b,.long .cell.open b:empty{width:min(26px,100% + 3px,var(--mk,40px));height:auto;aspect-ratio:1;font-size:min(12px,var(--mk,40px)*.6);transform:translateX(3px)}
 .long .dot i{width:14px;height:14px}
 /* With the body on show, the strings give up some height to the space around the neck */
 [data-screen=home] #neck.framed{--pad:40px;grid-template-rows:repeat(var(--n),32px)}
@@ -264,7 +267,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
   <div aria-live="polite"><p id="ask"></p><p id="sub"></p></div>
   <dl id="hud"></dl>
 </section>
-<section id="res" class="pad s"><div><span id="flag"></span><p id="score"></p><p id="say"></p></div><dl id="nums"></dl></section>
+<section id="res" class="pad s"><div><span id="flag"></span><p id="score"></p><p id="say"></p><div id="out"><button id="keep">下載成績圖</button><button id="send">分享</button><span id="told" role="status"></span></div></div><dl id="nums"></dl></section>
 <div id="neck" class="framed"></div>
 <div id="acts" class="p"></div><div id="next" class="s"></div>
 <p id="peek" class="pad h" aria-live="polite"></p>
@@ -300,7 +303,7 @@ const TUNE={
 /* Ranges used to be a fixed list. Their numbers live on in saved settings and best scores, so those still match. */
 const OLD=['0-4','0-7','5-12','0-12','12-20','6-11','12-24','0-5'];
 const LAST=24,GAP=2;
-const MODES=[['find','找位置','給你音名，找出在哪一格'],['name','認音名','指板亮一格，說出是什麼音'],['all','找齊同音','把同一個音全部找出來'],['look','看指板','不計分，看音名和自己的弱點']];
+const MODES=[['find','找位置','給你音名，找出在哪一格'],['name','認音名','指板亮一格，說出是什麼音'],['all','找齊同音','把同一個音全部找出來'],['look','看指板','不計分，看音名、弱點和反應時間']];
 /* id, name, body fill, pickguard fill */
 const PAINT=[['red','紅色','#d0341f','#fff'],['burst','夕陽漸層','url(#sun)','#fff'],['black','黑色','#1b1b1f','#fff'],['cream','奶油白','#f3ecd6','#5a2618'],['blue','金屬藍','#3179b5','#fff'],['surf','衝浪綠','#9ad8c0','#fff'],['wood','原木','#dcae72','#1b1311']];
 const BODY='M13 3c-4 1-6 5-5 10 .6 3 1 5-1 8-3 4-4 7-3 11 1.5 5 8 6 16 6s14.5-1 16-6c1-4 0-7-3-11-2-3-1.6-5-1-8 .8-4-.5-7-3-8-2.500-.8-3.500 2-4 5h-8c-.5-3-1.500-7.700-4-7z';
@@ -394,6 +397,8 @@ function buzz(o,f){
 }
 const strum=(o,f)=>{pluck(o+f);if(C.mode==='find')buzz(o,f)};
 
+/* Records from before r existed still count where no answer was ever wrong */
+const quick=s=>s?s.r??(s.m?0:s.t):0;
 /* Questions lean towards positions that were missed or slow */
 function weight(k){const s=stat[k];return s?1+4*(s.m/s.n)+Math.min(s.t/4000,2):2.5}
 function pool(){
@@ -437,6 +442,8 @@ function enter(only){
   openPaint(false);screen='play';build();start(only);
   if(C.mode==='find'&&C.input==='bass'&&!mic.on)micOn();
   scrollTo(0,0);$('name').focus({preventScroll:true});
+  /* Fetch the characters of the score picture while the round is played */
+  if(C.mode!=='look')fonts(document.title+$('name').textContent+'弦吉他貝斯練條未完成加強練習破第一筆紀錄指板上黃色是這輪答錯的位置過題目全對率進度用時最長連平均每佳秒還沒有任何。，/%–0123456789');
 }
 function home(){
   clearTimeout(timer);micOff();screen='home';paused=0;q=null;blank();build();paint();
@@ -468,7 +475,13 @@ function settle(good){
     const s=stat[q.k]??={n:0,m:0,t:0};
     /* Fade old attempts so the map follows current skill */
     if(s.n>=8){s.n*=.8;s.m*=.8}
-    s.n++;if(!good)s.m++;if(R.n>1)s.t=s.t?s.t*.7+dt*.3:dt;
+    const had=quick(s);if(had)s.r=had;
+    s.n++;if(!good)s.m++;
+    if(R.n>1){
+      /* t steers which questions come up and includes misses; r is the reaction time shown to the player, right answers only */
+      if(good)s.r=had?had*.7+dt*.3:dt;
+      s.t=s.t?s.t*.7+dt*.3:dt;
+    }
     save('bfb-stat',stat);
   }
   /* A full set of positions is worth studying: hold here, clock stopped, until the player moves on */
@@ -511,7 +524,79 @@ function result(){
   const O=opens().filter(o=>R.str[o]).reverse();
   $('per').innerHTML=O.length?'<h2>各弦答對</h2>'+O.map(o=>{const[g,n]=R.str[o];return`<div><span>${strName(o)} 弦</span><i style="--p:${100*g/n}%"></i><span>${g} / ${n}</span></div>`}).join(''):'';
   $('next').innerHTML='<button id="again">再來一輪</button>'+(R.miss.length?'<button id="weak">只練答錯的</button>':'')+'<button id="back">回主畫面</button>';
+  if(card.of!==R){$('told').textContent='';card={of:R,png:draw(rows).catch(()=>null)}}
 }
+/* ---- Score picture ---- */
+const SITE='https://tingyuhuang.github.io/bass-fretboard-trainer/';
+/* Drawn as soon as the result shows: browsers allow sharing only right after a click, so the file has to be ready by then */
+let card={};
+const face='Rubik,"Noto Sans TC","PingFang TC",sans-serif';
+const fonts=t=>Promise.all([500,700,800,900].map(w=>document.fonts.load(`${w} 40px ${face}`,t))).catch(()=>{});
+async function draw(rows){
+  const W=1080,H=1350,X=72,c=document.createElement('canvas'),g=c.getContext('2d');c.width=W;c.height=H;
+  const css=getComputedStyle(document.body),page=css.backgroundColor,sky=getComputedStyle($('neck')).backgroundColor,skin=css.getPropertyValue('--skin').trim();
+  const text={title:document.title,round:$('name').textContent.replace('成績結算：','').replace(/\u2060/g,''),flag:$('flag').textContent,say:$('say').textContent};
+  const part=!R.full,ok=R.ok,n=R.n,O=opens(),fr=Array.from({length:(C.hi>12?LAST:12)+1},(_,i)=>i),miss=new Map(cells().filter(x=>R.miss.includes(C.mode==='all'?'p'+x.pc:x.k)).map(x=>[x.k,plain(x.pc)])),use=(o,f)=>usable(o,f);
+  const kit=(guitar()?C.g:C.n)+' 弦'+(guitar()?'吉他':'貝斯')+(C.on.length<O.length?'，練 '+C.on.length+' 條弦':''),day=new Date().toLocaleDateString('zh-TW');
+  const all=text.title+text.round+text.flag+text.say+kit+day+rows.flat().join('')+'題答對0123456789/♯♭';
+  /* A slow or blocked font must not hold the picture back */
+  await Promise.race([fonts(all),new Promise(r=>setTimeout(r,1500))]);
+  const put=(t,x,y,size,weight,color='#fff',align='left')=>{g.font=`${weight} ${size}px ${face}`;g.fillStyle=color;g.textAlign=align;g.fillText(t,x,y);return g.measureText(t).width};
+  const box=(x,y,w,h,r,color)=>{g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+  g.fillStyle=page;g.fillRect(0,0,W,H);g.fillStyle=skin;g.fillRect(0,0,W,16);
+  put(text.title,X,112,46,900);put(day,W-X,110,30,500,'#fffc','right');
+  put(text.round,X,172,34,700);put(kit,X,220,30,500,'#fffc');
+  g.font=`700 30px ${face}`;box(X,262,g.measureText(text.flag).width+48,54,27,part?'#ffcf33':'#fff');put(text.flag,X+24,300,30,700,'#1b1311');
+  const w=put(String(ok),X-6,510,210,900);put(`/ ${n} 題答對`,X+w+18,510,56,900);
+  /* Neck: same view as on screen, low string at the bottom */
+  const top=560,gap=Math.min(62,280/O.length),nh=gap*O.length,edge=34,y0=top+edge,grow=fr.map(f=>f===0?.6:2**(-f/20)),unit=W/grow.reduce((a,b)=>a+b,0),x=[0];
+  for(const v of grow)x.push(x.at(-1)+v*unit);
+  g.fillStyle=sky;g.fillRect(0,top,W,nh+edge*2);
+  const wood=g.createLinearGradient(0,y0,0,y0+nh);wood.addColorStop(0,'#54342a');wood.addColorStop(1,'#2d1914');g.fillStyle=wood;g.fillRect(0,y0,W,nh);
+  g.fillStyle='#e0b270';g.fillRect(0,y0,x[1],nh);
+  for(const f of fr.slice(1)){g.fillStyle='#c9c6c2';g.fillRect(x[f+1]-4,y0,4,nh)}
+  g.fillStyle='#f8f4ea';g.fillRect(x[1]-8,y0,8,nh);
+  g.fillStyle='#e4dfd8';for(const f of fr)if([3,5,7,9,12,15,17,19,21,24].includes(f))for(const v of f%12?[.5]:[.28,.72]){g.beginPath();g.arc((x[f]+x[f+1])/2,y0+nh*v,9,0,7);g.fill()}
+  O.forEach((o,s)=>fr.forEach(f=>{if(!use(o,f)){g.fillStyle='#0009';g.fillRect(x[f],y0+(O.length-1-s)*gap,x[f+1]-x[f],gap)}}));
+  O.forEach((o,s)=>{const t=strThick(o),y=y0+(O.length-.5-s)*gap;g.fillStyle='#0006';g.fillRect(0,y+t/2,W,3);g.fillStyle='#cfcac5';g.fillRect(0,y-t/2,W,t)});
+  O.forEach((o,s)=>fr.forEach(f=>{
+    const m=miss.get(key(o,f));if(!m)return;
+    const d=Math.min(50,gap-4,f?x[f+1]-x[f]-2:50),cx=f?(x[f]+x[f+1]-4)/2:x[1]-8-d/2,cy=y0+(O.length-.5-s)*gap;
+    box(cx-d/2,cy-d/2,d,d,d*.26,'#ffcf33');g.textBaseline='middle';put(m,cx,cy+1,d*.48,800,'#1b1311','center');g.textBaseline='alphabetic';
+  }));
+  const y1=top+nh+edge*2;put(text.say,X,y1+54,30,500);
+  rows.forEach(([k,v],i)=>{const cw=(W-X*2-48)/3,cx=X+i%3*(cw+24),cy=y1+92+Math.floor(i/3)*122;g.fillStyle='#fff6';g.fillRect(cx,cy,cw,3);put(k,cx,cy+40,26,500,'#fffc');put(String(v),cx,cy+90,42,800)});
+  put(SITE.replace(/^https:\/\/|\/$/g,''),X,H-44,26,500,'#fffc');
+  return new Promise((r,no)=>c.toBlob(b=>b?r(b):no(),'image/png'));
+}
+/* Inside Claude, files are saved through the host page */
+const host=window.claude?.use?.('downloads').catch(()=>null);
+const stamp=()=>{const d=new Date(),p=v=>String(v).padStart(2,'0');return`fretboard-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.png`};
+const told=t=>{$('told').textContent=t};
+async function keep(){
+  told('準備圖片中…');
+  const b=await card.png;if(!b)return told('圖片做不出來，請改用螢幕截圖。');
+  if(host){
+    const d=await host;if(!d)return told('這裡無法下載，請改用螢幕截圖。');
+    try{await d.save({filename:stamp(),data:b});told('已下載。')}catch{told('沒有下載。')}
+    return;
+  }
+  const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=stamp();a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);told('已下載。');
+}
+async function send(){
+  const text=`我在${document.title}玩「${MODES.find(m=>m[0]===C.mode)[1]}」（${C.lo}–${C.hi} 格），答對 ${R.ok} / ${R.n} 題${R.full?'':'（未完成）'}。\n${SITE}`;
+  told('準備圖片中…');
+  const b=await card.png,files=b?[new File([b],stamp(),{type:'image/png'})]:[];
+  told('');
+  if(navigator.share){
+    try{await navigator.share(files.length&&navigator.canShare?.({files})?{files,text}:{text});return}
+    catch(e){if(e.name==='AbortError')return;if(e.name==='NotAllowedError'&&!host&&!card.asked){card.asked=true;return told('圖片準備好了，請再按一次分享。')}}
+  }
+  try{await navigator.clipboard.writeText(text);told('這個瀏覽器不能直接分享，已複製成績文字和連結。')}
+  catch{told('這裡無法分享，請先下載成績圖。')}
+}
+$('keep').onclick=keep;$('send').onclick=send;
+
 function reveal(){
   if(C.mode==='all')for(const k of q.need){if(!q.marks[k])q.marks[k]=['on',q.label]}
   else{q.marks[q.k]=['on',q.label];reach()}
@@ -726,13 +811,13 @@ function build(keep){
     (C.mode==='find'?seg('input','作答方式',[['tap','點指板'],['bass',guitar()?'彈吉他（麥克風）':'彈 Bass（麥克風）']]):'')+
     seg('sound','遊戲音效',[[true,'開'],[false,'關']])+'</section>';
   slide();
-  $('view').innerHTML=C.mode==='look'?seg('heat','顯示',[[false,'音名'],[true,'熟練度']]):'';
+  $('view').innerHTML=C.mode==='look'?seg('heat','顯示',[[false,'音名'],[true,'熟練度'],['time','反應時間']]):'';
   $('start').textContent=C.mode==='look'?'打開指板':'開始遊戲';
   fit();
   /* A scroll bar that takes up room must not make the neck taller, or everything below it shifts */
   const bar=N.offsetHeight-N.clientHeight;if(bar)N.style.paddingBottom=`calc(var(--pad) - ${bar}px)`;
   $('tip').innerHTML=(N.scrollWidth>N.clientWidth+1?'指板可以左右滑動。':'')+(C.mode==='look'
-    ?(C.heat?'數字是近期答對率，來自「找位置」和「認音名」，只存在這個瀏覽器。<button id="wipe">清除練習紀錄</button>':'點任一格會發聲，並標出所有同名音。')
+    ?(C.heat?(C.heat==='time'?'數字是近期答對時平均花的秒數，答錯的和每輪第一題不算，':'數字是近期答對率，')+'來自「找位置」和「認音名」，只存在這個瀏覽器。<button id="wipe">清除練習紀錄</button>':'點任一格會發聲，並標出所有同名音。')
     :C.mode==='name'?'鍵盤也能作答：按 C D E F G A B，升記號加 Shift。同一輪不重複出題，常錯、答得慢的位置優先。'
     :C.mode==='all'?'把目前範圍內的同名音全部點出來，錯三次會公布答案。每題結束會停住並暫停計時，看完再按「下一個音」。同一輪不重複出題。':'第一次就點對才算分，錯兩次會公布答案；同音名但高低不對只提示，不算錯。同一輪不重複出題，常錯、答得慢的位置優先。');
 }
@@ -755,7 +840,8 @@ function paint(){
   if(look){
     M={};
     for(const c of cells()){
-      if(C.heat){const s=stat[c.k],p=s?Math.round(100*(1-s.m/s.n)):0;M[c.k]=s?[p>=85?'ok':p>=60?'on':'bad',p]:['none','–']}
+      if(C.heat==='time'){const t=quick(stat[c.k])/1000;M[c.k]=t?[t<=2?'ok':t<=4?'on':'bad',t<9.95?t.toFixed(1):Math.round(t)]:['none','–']}
+      else if(C.heat){const s=stat[c.k],p=s?Math.round(100*(1-s.m/s.n)):0;M[c.k]=s?[p>=85?'ok':p>=60?'on':'bad',p]:['none','–']}
       else M[c.k]=[c.pc===pick?'same':'on',plain(c.pc)];
     }
   }else if(R.done){
@@ -770,7 +856,7 @@ function paint(){
   for(const b of $('keys').children){const pc=+b.dataset.pc;b.className=(b.classList.contains('blk')?'blk ':'')+(q?.bad?.includes(pc)?'bad':q?.over&&pc===q.pc?'ok':'')}
   if(screen==='result')return result();
   let a,s,act='';
-  if(look){a=pick===null?(C.heat?'熟練度':'看指板'):plain(pick)+' 的位置';s=C.heat?'藍色熟、白色普通、黃色要加強、灰色還沒練過':'先看熟，再回主畫面選別的玩法測自己'}
+  if(look){a=pick===null?(C.heat==='time'?'反應時間':C.heat?'熟練度':'看指板'):plain(pick)+' 的位置';s=C.heat==='time'?'藍色 2 秒內、白色 4 秒內、黃色更慢、灰色還沒有紀錄':C.heat?'藍色熟、白色普通、黃色要加強、灰色還沒練過':'先看熟，再回主畫面選別的玩法測自己'}
   else{
     a=C.mode==='find'?`${strName(q.o)} 弦上的${which(q.k)} ${q.label}`:C.mode==='name'?'亮起的是什麼音？':`找齊所有 ${q.label}`;
     const left=C.mode==='all'?q.need.filter(k=>!q.marks[k]).length:0;
