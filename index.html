@@ -167,7 +167,7 @@ main::before{left:24px}main::after{right:24px}
 #set{display:grid;grid-template-columns:1.25fr 1fr;gap:26px 48px;max-width:1000px;margin:auto}
 #set h2{font-size:20px;font-weight:900;margin:0}
 #set section{display:flex;flex-wrap:wrap;align-content:flex-start;gap:14px 28px}
-#set h2,#set fieldset:has(#s-range-0,#s-tune-std){width:100%}
+#set h2,#set fieldset:has(#s-range-3,#s-tune-std){width:100%}
 #view{display:flex;justify-content:center}
 #go{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:center;background:var(--guard);padding-block:14px;margin-top:20px;z-index:2}
 #go p{margin:0}
@@ -270,7 +270,8 @@ const TUNE={
   g6:set([40,45,50,55,59,64],['dropd','Drop D',[38,45,50,55,59,64]],['dropc','Drop C',[36,43,48,53,57,62]],['dadgad','DADGAD',[38,45,50,55,57,62]],
     ['openg','Open G',[38,43,50,55,59,62]],['opend','Open D',[38,45,50,54,57,62]],['opene','Open E',[40,47,52,56,59,64]])
 };
-const RANGE=[[0,4],[0,7],[5,12],[0,12],[12,20],[6,11],[12,24]];
+/* Keys are stored in settings and best scores, so a key is never reused for another range */
+const RANGE={7:[0,5],2:[5,12],3:[0,12],6:[12,24]};
 const MODES=[['find','找位置','給你音名，找出在哪一格'],['name','認音名','指板亮一格，說出是什麼音'],['all','找齊同音','把同一個音全部找出來'],['look','看指板','不計分，看音名和自己的弱點']];
 /* id, name, body fill, pickguard fill */
 const PAINT=[['red','紅色','#d0341f','#fff'],['burst','夕陽漸層','url(#sun)','#fff'],['black','黑色','#1b1b1f','#fff'],['cream','奶油白','#f3ecd6','#5a2618'],['blue','金屬藍','#3179b5','#fff'],['surf','衝浪綠','#9ad8c0','#fff'],['wood','原木','#dcae72','#1b1311']];
@@ -284,6 +285,8 @@ const HORNS=horn('low','M3 -1C3 12 10 17 20 22C34 29 42 46 43 68C43.500 82 45 92
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let C={mode:'find',inst:'bass',n:4,g:6,tune:'std',on:[28,33,38,43],range:3,nat:true,acc:'mix',len:20,sound:true,heat:false,gate:1,dev:'',input:'tap',paint:'red',...load('bfb-cfg',{})};
+/* Ranges that were removed fall to the nearest one left */
+if(!RANGE[C.range])C.range={0:7,1:7,4:6,5:2}[C.range]??3;
 let stat=load('bfb-stat',{}),best=load('bfb-best',{});
 let R,q,timer=0,pick=null,screen='home',paused=0,peek=null;
 const mic={on:false,token:0};
@@ -646,7 +649,7 @@ function build(){
     seg('inst','樂器',[['bass','貝斯'],['guitar','吉他']])+
     (guitar()?seg('g','弦數',[[6,'6 弦'],[7,'7 弦']]):seg('n','弦數',[[4,'4 弦'],[5,'5 弦'],[6,'6 弦']]))+
     seg('tune','調弦：'+O.map(openName).join(' '),tunings().map(([v,l])=>[v,l,v===tuning()[0]]))+
-    seg('range','把位',[[0,'0–4 格'],[1,'0–7 格'],[2,'5–12 格'],[5,'6–11 格'],[3,'0–12 格'],[4,'12–20 格'],[6,'12–24 格']])+
+    seg('range','把位',[[7,'0–5 格'],[2,'5–12 格'],[3,'0–12 格'],[6,'12–24 格']])+
     seg('on','練哪幾條弦',O.map(o=>[o,strName(o),C.on.includes(o)]))+
     seg('nat','音',[[true,'自然音'],[false,'含升降']])+
     (C.nat?'':seg('acc','寫法',[['sharp','♯'],['flat','♭'],['mix','混合']]))+
