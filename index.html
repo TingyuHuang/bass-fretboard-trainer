@@ -79,7 +79,7 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 #per i::before{content:"";display:block;height:100%;width:var(--p);background:var(--ok)}
 #per span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 [data-screen=home] #neck{grid-template-rows:repeat(var(--n),36px)}
-[data-screen=home] .cell b{max-width:30px;max-height:30px;font-size:14px}
+[data-screen=home] .cell b{max-width:30px;max-height:30px;font-size:min(14px,var(--mk,40px)*.6)}
 [data-screen=home] main{margin-top:10px}
 #peek{margin:18px 0 0;text-align:center;font-weight:700;min-height:24px}
 #top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 32px;padding-block:8px 20px;min-height:116px}
@@ -104,7 +104,9 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 .head{grid-area:1/1/calc(var(--n) + 1)/2;background:linear-gradient(#efc88a,#d8a660);border-right:7px solid #f8f4ea}
 .dot{grid-row:1/calc(var(--n) + 1);grid-column:calc(var(--f) + 1);display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;pointer-events:none}
 .dot i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9d3cb 60%,#a9a29b)}
-.cell{grid-row:calc(var(--n) - var(--s));grid-column:calc(var(--f) + 1);position:relative;display:grid;place-items:center;border-right:4px solid #c9c6c2}
+/* The one track is exactly the cell, so a marker larger than the string spacing still centres on its own string.
+   --mk is the largest marker that keeps clear of the strings on either side; build() measures it. */
+.cell{grid-template:minmax(0,1fr)/minmax(0,1fr);grid-row:calc(var(--n) - var(--s));grid-column:calc(var(--f) + 1);position:relative;display:grid;place-items:center;border-right:4px solid #c9c6c2}
 .cell.open{border-color:transparent}
 /* Past fret 24 the neck meets the body: two horns above and below, the pickguard, a pickup, and the strings running on */
 #neck.framed{--pad:64px;padding-block:var(--pad);background:var(--sky);box-shadow:0 0 0 2px #0008;position:relative;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n)))}
@@ -128,14 +130,14 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 .cell.buzz::before{visibility:hidden}
 .wave{grid-row:calc(var(--n) - var(--s));grid-column:var(--from)/-1;position:relative;width:100%;height:100%;overflow:visible;pointer-events:none}
 .wave path{fill:none}.wave .blur{fill:#e9e6e240}
-.cell b{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;line-height:1;color:#1b1311}
-.cell b:empty{width:30px;height:30px}
+.cell b{position:relative;z-index:1;width:min(40px,var(--mk,40px));height:min(40px,var(--mk,40px));border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:min(16px,var(--mk,40px)*.6);line-height:1;color:#1b1311}
+.cell b:empty{width:min(30px,var(--mk,40px));height:min(30px,var(--mk,40px))}
 @media(hover:hover){.cell:enabled:hover b:empty{background:#fff6}}
 /* Open strings are played at the nut, so their button is centred on it and reaches a little into fret 1 */
 .cell.open{justify-items:end}.cell.open b{transform:translateX(50%)}.cell.open b:not(:empty){box-shadow:0 0 0 2px #2d1914}
 .cell .on{background:#fff}.cell .same{background:var(--bad)}
 .cell .ok{background:var(--ok);color:#fff}.cell .bad{background:var(--bad);border-radius:10px}
-.cell .q,.cell .q:empty{width:40px;height:40px;background:#fff;box-shadow:0 0 0 5px #fff6;animation:p 1.1s infinite alternate}
+.cell .q,.cell .q:empty{width:min(40px,var(--mk,40px));height:min(40px,var(--mk,40px));background:#fff;box-shadow:0 0 0 min(5px,var(--mk,40px)*.16) #fff6;animation:p 1.1s infinite alternate}
 .cell .none{background:#8b7f7a;color:#fff}
 @keyframes p{to{box-shadow:0 0 0 9px #fff3}}
 
@@ -202,9 +204,9 @@ main::before,main::after{display:none}
 [data-screen=play] #neck{grid-template-rows:repeat(var(--n),58px)}
 .head{border-right-width:4px}.cell{border-right-width:3px}.cell::before{right:-3px}
 .dot i{width:13px;height:13px}
-.cell b,.cell b:empty,.cell .q,.cell .q:empty{width:min(100%,38px);height:auto;aspect-ratio:1;font-size:13px}
+.cell b,.cell b:empty,.cell .q,.cell .q:empty{width:min(100%,38px,var(--mk,40px));height:auto;aspect-ratio:1;font-size:min(13px,var(--mk,40px)*.6)}
 .cell .q,.cell .q:empty{box-shadow:0 0 0 3px #fff6}
-.cell.open b,.cell.open b:empty{width:24px;transform:translateX(calc(50% - 5px))}
+.cell.open b,.cell.open b:empty{width:min(24px,var(--mk,40px));transform:translateX(calc(50% - 5px))}
 .cell[data-f="1"] b{max-width:24px;transform:translateX(4px)}
 #keys{gap:4px}#keys .blk{font-size:13px}
 main{border-radius:36px 36px 0 0;padding-bottom:16px}}
@@ -219,7 +221,7 @@ header{padding-block:2px}h1{font-size:16px}#exit,#snd{min-height:40px}
 [data-screen=play] #neck{grid-template-rows:repeat(var(--n),35px)}
 /* Naming notes needs the answer keys on screen; the neck itself is not tapped there */
 [data-screen=play]:has(#keys:not([hidden])) #neck{grid-template-rows:repeat(var(--n),min(35px,156px/var(--n)))}
-.cell b,.cell .q,.cell .q:empty{width:31px;height:31px;font-size:14px}
+.cell b,.cell .q,.cell .q:empty{width:min(31px,var(--mk,40px));height:min(31px,var(--mk,40px));font-size:min(14px,var(--mk,40px)*.6)}
 main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::before,main::after{top:12px}
 #keys:not(:has(.blk)){grid-template-rows:0 42px}#keys{grid-template-rows:42px 42px;gap:4px;margin-bottom:18px;max-width:700px}#keys .blk{font-size:13px;line-height:1.1}}
 .scroll{overflow-x:auto;overflow-y:hidden}
@@ -238,7 +240,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 #marks{position:relative;height:20px;margin:0 14px;font-size:13px;color:var(--soft)}
 #marks span{position:absolute;left:calc(var(--v)/24*100%);transform:translateX(-50%)}
 /* Whole neck on screen: markers shrink with the frets */
-.long .cell:not(.open) b,.long .cell:not(.open) b:empty,.long .cell .q,.long .cell .q:empty{width:min(calc(100% + 2px),38px);height:auto;aspect-ratio:1;font-size:12px}
+.long .cell:not(.open) b,.long .cell:not(.open) b:empty,.long .cell .q,.long .cell .q:empty{width:min(100% + 2px,38px,var(--mk,40px));height:auto;aspect-ratio:1;font-size:min(12px,var(--mk,40px)*.6)}
 .long .dot i{width:14px;height:14px}
 /* With the body on show, the strings give up some height to the space around the neck */
 [data-screen=home] #neck.framed{--pad:40px;grid-template-rows:repeat(var(--n),32px)}
@@ -247,7 +249,8 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 @media(min-height:501px){[data-screen=play]:has(#keys:not([hidden])) #neck.framed{--pad:24px;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n),28vh/var(--n)))}}
 @media(max-height:500px) and (min-width:641px){#neck.framed,[data-screen=home] #neck.framed{--pad:22px}
 [data-screen=play] #neck.framed{grid-template-rows:repeat(var(--n),min(35px,196px/var(--n)))}
-[data-screen=play]:has(#keys:not([hidden])) #neck.framed{grid-template-rows:repeat(var(--n),min(28px,112px/var(--n)))}}
+[data-screen=play]:has(#keys:not([hidden])) #neck.framed{grid-template-rows:repeat(var(--n),min(28px,112px/var(--n)))}
+[data-screen=play]:has(#keys:not([hidden])):not(:has(.blk)) #neck.framed{grid-template-rows:repeat(var(--n),min(35px,154px/var(--n)))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 @media(max-width:640px){[data-screen=play] #name{flex:1 1 0;line-height:1.3;word-break:keep-all}}
 </style>
@@ -681,6 +684,8 @@ function reach(){
   N.scrollTo({left:N.scrollLeft+a.x+a.width/2-b.x-b.width/2,behavior:still.matches?'auto':'smooth'});
 }
 
+const fit=()=>{const N=$('neck'),h=N.querySelector('.cell')?.getBoundingClientRect().height;if(h)N.style.setProperty('--mk',Math.max(18,h+2).toFixed(1)+'px')};
+addEventListener('resize',fit);
 function build(keep){
   document.documentElement.dataset.paint=C.paint;
   const now=PAINT.find(p=>p[0]===C.paint)||PAINT[0];
@@ -719,6 +724,7 @@ function build(keep){
   slide();
   $('view').innerHTML=C.mode==='look'?seg('heat','顯示',[[false,'音名'],[true,'熟練度']]):'';
   $('start').textContent=C.mode==='look'?'打開指板':'開始遊戲';
+  fit();
   /* A scroll bar that takes up room must not make the neck taller, or everything below it shifts */
   const bar=N.offsetHeight-N.clientHeight;if(bar)N.style.paddingBottom=`calc(var(--pad) - ${bar}px)`;
   $('tip').innerHTML=(N.scrollWidth>N.clientWidth+1?'指板可以左右滑動。':'')+(C.mode==='look'
