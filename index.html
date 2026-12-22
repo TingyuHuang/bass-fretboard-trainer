@@ -916,7 +916,7 @@ function paint(){
     if(peek){
       const{o,f}=peek,pc=pcOf(o,f);
       $('peek').textContent=`${strName(o)} 弦${f?`第 ${f} 格`:'空弦'}：${SH[pc]}${SH[pc]===FL[pc]?'':' 或 '+FL[pc]}`;
-    }else $('peek').textContent=$('neck').scrollWidth>$('neck').clientWidth+1?'沿弦拖滑音，拖這裡捲動指板':'點琴格聽音，沿弦拖可滑音';
+    }else $('peek').textContent=$('neck').scrollWidth>$('neck').clientWidth+1?'左右拖動這裡可捲動指板':'';
     more();
     return;
   }
