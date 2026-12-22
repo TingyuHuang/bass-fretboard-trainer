@@ -317,7 +317,7 @@ function blank(only){
   R={n:0,ok:0,run:0,top:0,str:{},full:true,t0:0,sum:0,cnt:0,miss:[],done:false,only:only||null,used:[],len:C.len,wait:0};
   if(C.mode==='look')return;
   const size=new Set(pool().map(ask)).size;
-  if(only)R.len=size;else if(C.len===20)R.len=Math.min(20,size);
+  if(only)R.len=size;else if(C.len&&C.len!==60)R.len=Math.min(C.len,size);
 }
 function start(only){
   clearTimeout(timer);pick=null;q=null;blank(only);
@@ -570,7 +570,7 @@ function build(){
     seg('nat','音',[[true,'自然音'],[false,'含升降']])+
     (C.nat?'':seg('acc','寫法',[['sharp','♯'],['flat','♭'],['mix','混合']]))+
     '</section><section><h2>遊戲選項</h2>'+
-    (C.mode==='look'?'':seg('len','一輪',[[20,'20 題'],[60,'60 秒'],[0,'不限']]))+
+    (C.mode==='look'?'':seg('len','一輪',[[5,'5 題'],[10,'10 題'],[20,'20 題'],[60,'60 秒'],[0,'不限']]))+
     (C.mode==='find'?seg('input','作答方式',[['tap','點指板'],['bass','彈 Bass（麥克風）']]):'')+
     seg('sound','遊戲音效',[[true,'開'],[false,'關']])+'</section>';
   $('view').innerHTML=C.mode==='look'?seg('heat','顯示',[[false,'音名'],[true,'熟練度']]):'';
