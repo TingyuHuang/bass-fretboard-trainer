@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>貝斯指板練習</title>
-<meta name="claude:search" content="練習記住貝斯指板音名位置的小遊戲。玩家在指板上點出指定的音、辨認亮起的位置，或找齊同一個音的所有位置，並可看熟練度圖；也能開麥克風，直接彈貝斯作答。先在主畫面選玩法與範圍，再進入遊戲，結束後有成績結算。畫面像一把貝斯：琴身、深色玫瑰木指板與護板，琴身有紅、夕陽漸層、黑、奶油白、金屬藍、衝浪綠、原木七種配色可換。也可稱為 bass fretboard trainer、指板記憶遊戲、音名測驗。">
+<meta name="claude:search" content="練習記住貝斯指板音名位置的小遊戲。玩家在指板上點出指定的音、辨認亮起的位置，或找齊同一個音的所有位置，並可看熟練度圖；也能開麥克風，直接彈貝斯作答。主畫面可點琴格看音名，並選玩法與範圍，再進入遊戲，結束後有成績結算。畫面像一把貝斯：琴身、深色玫瑰木指板與護板，琴身有紅、夕陽漸層、黑、奶油白、金屬藍、衝浪綠、原木七種配色可換。也可稱為 bass fretboard trainer、指板記憶遊戲、音名測驗。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Rubik:wght@600;800&display=swap">
 <style>
@@ -65,7 +65,10 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 #per i{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
 #per i::before{content:"";display:block;height:100%;width:var(--p);background:var(--ok)}
 #per span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-[data-screen=home] #neck{grid-template-rows:repeat(var(--n),30px)}
+[data-screen=home] #neck{grid-template-rows:repeat(var(--n),36px)}
+[data-screen=home] .cell b{max-width:30px;max-height:30px;font-size:14px}
+[data-screen=home] main{margin-top:10px}
+#peek{margin:18px 0 0;text-align:center;font-weight:700;min-height:24px}
 #top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 32px;padding-block:8px 20px;min-height:116px}
 #ask{font-size:clamp(32px,6vw,52px);line-height:1.1;font-weight:900;margin:0}
 #sub{margin:6px 0 0;min-height:24px}
@@ -86,6 +89,7 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 .cell.open{border-color:transparent}
 .cell::before{content:"";position:absolute;left:0;right:-4px;top:calc(50% - var(--w)/2);height:var(--w);background:linear-gradient(#f4f2ef,#8d8883);box-shadow:0 3px 2px #0007}
 .cell:disabled{cursor:default;background:#0009}
+.cell.dim{background:#0009}
 .cell.free:disabled{background:none}
 .cell.buzz::before{visibility:hidden}
 .wave{grid-row:calc(var(--n) - var(--s));grid-column:var(--from)/-1;position:relative;width:100%;height:100%;overflow:visible;pointer-events:none}
@@ -189,6 +193,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 </section>
 <section id="res" class="pad s"><div><span id="flag"></span><p id="score"></p><p id="say"></p></div><dl id="nums"></dl></section>
 <div id="neck"></div>
+<p id="peek" class="pad h" aria-live="polite"></p>
 <main class="pad"><div id="keys" class="p" hidden></div><section id="bass" aria-label="用 Bass 作答" hidden>
   <button id="mic" aria-pressed="false">用 Bass 作答</button>
   <p id="note"></p>
@@ -218,7 +223,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let C={mode:'find',n:4,on:[28,33,38,43],range:3,nat:true,acc:'mix',len:20,sound:true,heat:false,gate:1,dev:'',input:'tap',paint:'red',...load('bfb-cfg',{})};
 let stat=load('bfb-stat',{}),best=load('bfb-best',{});
-let R,q,timer=0,pick=null,screen='home',paused=0;
+let R,q,timer=0,pick=null,screen='home',paused=0,peek=null;
 const mic={on:false,token:0};
 
 const opens=()=>TUNE[C.n];
@@ -406,6 +411,7 @@ function reveal(){
 function wrong(limit){q.miss++;R.run=0;if(q.miss>=limit)reveal();else paint()}
 
 function tap(o,f){
+  if(screen==='home'){peek={o,f};pluck(o+f);buzz(o,f);return paint()}
   const k=key(o,f),pc=pcOf(o,f);
   if(C.mode==='look'){strum(o,f);pick=pick===pc?null:pc;return paint()}
   if(R.done||q.over){strum(o,f);return}
@@ -576,7 +582,15 @@ function build(){
 }
 function paint(){
   if(screen==='home'){
-    for(const b of $('neck').querySelectorAll('.cell')){b.disabled=true;b.classList.toggle('free',usable(+b.dataset.o,+b.dataset.f));b.firstChild.className='';b.firstChild.textContent=''}
+    for(const b of $('neck').querySelectorAll('.cell')){
+      const o=+b.dataset.o,f=+b.dataset.f,hit=peek?.o===o&&peek.f===f,e=b.firstChild;
+      b.disabled=false;b.classList.toggle('dim',!usable(o,f));
+      e.className=hit?'on':'';e.textContent=hit?plain(pcOf(o,f)):'';
+    }
+    if(peek){
+      const{o,f}=peek,pc=pcOf(o,f);
+      $('peek').textContent=`${o===48?'高音 C':strName(o)} 弦${f?`第 ${f} 格`:'空弦'}：${SH[pc]}${SH[pc]===FL[pc]?'':' 或 '+FL[pc]}`;
+    }else $('peek').textContent='點琴格，聽聲音、看音名';
     const b=best[sig()];
     $('sum').textContent=C.mode==='look'?'':(timed()?'60 秒內答越多越好':total()?`這輪 ${total()} 題`:'不限題數，隨時可結束')+(b?`，最佳 ${b.ok} 題${timed()?'':`、${b.secs} 秒`}`:'');
     return;
@@ -595,7 +609,7 @@ function paint(){
   for(const b of $('neck').querySelectorAll('.cell')){
     const o=+b.dataset.o,f=+b.dataset.f,m=M[key(o,f)],e=b.firstChild,u=usable(o,f);
     e.className=m?m[0]:'';e.textContent=m?m[1]:'';
-    b.disabled=!u||(C.mode==='name'&&!R.done);b.classList.toggle('free',u);
+    b.classList.remove('dim');b.disabled=!u||(C.mode==='name'&&!R.done);b.classList.toggle('free',u);
   }
   for(const b of $('keys').children){const pc=+b.dataset.pc;b.className=(b.classList.contains('blk')?'blk ':'')+(q?.bad?.includes(pc)?'bad':q?.over&&pc===q.pc?'ok':'')}
   if(screen==='result')return result();
@@ -630,7 +644,7 @@ $('acts').onclick=$('next').onclick=e=>{
   if(i==='stop')finish();
   if(i==='back')home();
 };
-function change(id){save('bfb-cfg',C);blank();build();paint();$(id)?.focus({preventScroll:true})}
+function change(id){if(/^s-(n|range)-/.test(id))peek=null;save('bfb-cfg',C);blank();build();paint();$(id)?.focus({preventScroll:true})}
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b){C.mode=b.dataset.v;change(b.id)}};
 $('set').onclick=$('view').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
