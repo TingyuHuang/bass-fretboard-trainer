@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <title>貝斯指板練習</title>
 <meta name="claude:search" content="練習記住貝斯或吉他指板音名位置的小遊戲。玩家在指板上點出指定的音、辨認亮起的位置，或找齊同一個音的所有位置，並可看熟練度圖；也能開麥克風，直接彈琴作答。支援標準、降半音、Drop D、DADGAD、Open G 等常見調弦。主畫面可點琴格看音名，並選玩法與範圍，再進入遊戲，結束後有成績結算。畫面像一把琴：琴身、深色玫瑰木指板與護板，琴身有紅、夕陽漸層、黑、奶油白、金屬藍、衝浪綠、原木七種配色可換。也可稱為 bass / guitar fretboard trainer、指板記憶遊戲、音名測驗。">
+<meta name="description" content="練習記住貝斯和吉他指板音名的小遊戲。點指板作答，或開麥克風直接彈琴。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="貝斯／吉他指板練習">
+<meta property="og:description" content="練習記住貝斯和吉他指板音名的小遊戲。點指板作答，或開麥克風直接彈琴。">
+<meta property="og:url" content="https://tingyuhuang.github.io/bass-fretboard-trainer/">
+<meta property="og:image" content="https://tingyuhuang.github.io/bass-fretboard-trainer/docs/home.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M13 3c-4 1-6 5-5 10 .6 3 1 5-1 8-3 4-4 7-3 11 1.5 5 8 6 16 6s14.5-1 16-6c1-4 0-7-3-11-2-3-1.6-5-1-8 .8-4-.5-7-3-8-2.500-.8-3.500 2-4 5h-8c-.5-3-1.500-7.700-4-7z' fill='%23d0341f'/%3E%3Cpath d='M12 12c0 6 1 9-1 13 3 5 9 5 12 1 3 1 6 0 6-4-2-3-2-6-1-10z' fill='%23fff'/%3E%3Cpath d='M18 0h4v17h-4z' fill='%233b231c'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Rubik:wght@600;800&display=swap">
 <style>
@@ -199,7 +207,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 <div id="neck"></div>
 <p id="peek" class="pad h" aria-live="polite"></p>
 <main class="pad"><div id="keys" class="p" hidden></div><section id="bass" aria-label="彈琴作答" hidden>
-  <button id="mic" aria-pressed="false">用 Bass 作答</button>
+  <button id="mic" aria-pressed="false">開啟麥克風</button>
   <p id="note"></p>
   <div id="live" hidden>
     <div id="ear"><b id="heard">–</b><div id="tune"><i></i></div><div id="vol"><i></i></div><span id="cents"></span></div>
