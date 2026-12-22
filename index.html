@@ -310,7 +310,7 @@ function next(){
   paint();
 }
 function blank(only){
-  R={n:0,ok:0,run:0,top:0,str:{},full:true,t0:0,sum:0,cnt:0,miss:[],done:false,only:only||null,used:[],len:C.len};
+  R={n:0,ok:0,run:0,top:0,str:{},full:true,t0:0,sum:0,cnt:0,miss:[],done:false,only:only||null,used:[],len:C.len,wait:0};
   if(C.mode==='look')return;
   const size=new Set(pool().map(ask)).size;
   if(only)R.len=size;else if(C.len===20)R.len=Math.min(20,size);
@@ -336,7 +336,10 @@ function askQuit(){
 }
 function resume(){
   if(!paused)return;
-  const gap=Date.now()-paused;paused=0;R.t0+=gap;q.at+=gap;
+  const gap=Date.now()-paused;paused=0;
+  /* onward() takes the whole wait off the clock, this pause included */
+  if(R.wait)return;
+  R.t0+=gap;q.at+=gap;
   if(q.over)go();
 }
 const timed=()=>!R.only&&R.len===60;
@@ -355,15 +358,24 @@ function settle(good){
     s.n++;if(!good)s.m++;if(R.n>1)s.t=s.t?s.t*.7+dt*.3:dt;
     save('bfb-stat',stat);
   }
+  /* A full set of positions is worth studying: hold here, clock stopped, until the player moves on */
+  if(C.mode==='all'){R.wait=Date.now();paint();$('onward').focus({preventScroll:true});return}
   paint();
-  /* A full set of positions takes longer to look over than a single one */
-  timer=setTimeout(go,C.mode==='all'?(good?2000:3000):good?650:1700);
+  timer=setTimeout(go,good?650:1700);
+}
+const clock=()=>R.wait||Date.now();
+function onward(){
+  const held=Date.now()-R.wait;
+  /* Ignore the second half of a double tap on the button that was here before */
+  if(!R.wait||held<300)return;
+  if(total()&&R.n>=total())return finish();
+  R.t0+=held;R.wait=0;next();
 }
 function go(){if(total()&&R.n>=total())finish();else next()}
 function sig(){return[C.mode,C.n,C.on.join(),C.range,C.nat,R.len].join('|')}
 /* full=false: the player left before the end, so the round is shown but never counts as a best */
 function finish(full=true){
-  clearTimeout(timer);R.done=true;R.full=full;R.secs=Math.round(((paused||Date.now())-R.t0)/1000);paused=0;
+  clearTimeout(timer);R.done=true;R.full=full;R.secs=Math.round(((R.wait||paused||Date.now())-R.t0)/1000);paused=R.wait=0;
   if(timed())R.secs=Math.min(R.secs,60);
   if(full&&!R.only&&C.len&&R.ok){
     const b=best[sig()];
@@ -562,7 +574,7 @@ function build(){
   $('tip').innerHTML=C.mode==='look'
     ?(C.heat?'數字是近期答對率，來自「找位置」和「認音名」，只存在這個瀏覽器。<button id="wipe">清除練習紀錄</button>':'點任一格會發聲，並標出所有同名音。')
     :C.mode==='name'?'鍵盤也能作答：按 C D E F G A B，升記號加 Shift。同一輪不重複出題，常錯、答得慢的位置優先。'
-    :C.mode==='all'?'把目前範圍內的同名音全部點出來，錯三次會公布答案。同一輪不重複出題。':'第一次就點對才算分，錯兩次會公布答案。同一輪不重複出題，常錯、答得慢的位置優先。';
+    :C.mode==='all'?'把目前範圍內的同名音全部點出來，錯三次會公布答案。每題結束會停住並暫停計時，看完再按「下一個音」。同一輪不重複出題。':'第一次就點對才算分，錯兩次會公布答案。同一輪不重複出題，常錯、答得慢的位置優先。';
 }
 function paint(){
   if(screen==='home'){
@@ -595,15 +607,15 @@ function paint(){
     a=C.mode==='find'?`${q.o===48?'高音 C':strName(q.o)} 弦上的 ${q.label}`:C.mode==='name'?'亮起的是什麼音？':`找齊所有 ${q.label}`;
     const left=C.mode==='all'?q.need.filter(k=>!q.marks[k]).length:0;
     s=q.over?(q.miss||Object.values(q.marks).some(m=>m[0]==='on')?`答案是 ${C.mode==='name'?plain(q.pc):q.label}，記一下位置。`:'答對！'):q.hint?q.hint:q.miss?'不對，再試一次。':C.mode==='all'?`還有 ${left} 個`:C.mode==='name'?`${q.o===48?'高音 C':strName(q.o)} 弦第 ${q.f} 格`:mic.on?`彈出來，限 ${RANGE[C.range].join('–')} 格`:'點指板作答';
-    if(C.mode==='all'&&q.over)s=q.miss?'這題有點錯，記一下位置。':'全找到了！';
-    act=q.over?'':'<button id="show">看答案</button>'+(!C.len&&!R.only&&R.n?'<button id="stop">結束這輪</button>':'');
+    if(C.mode==='all'&&q.over)s=Object.values(q.marks).some(m=>m[0]==='on')?'白色是沒找到的位置，記一下。':q.miss?'找齊了，中間有點錯。':'全找到了！';
+    act=(R.wait?`<button id="onward">${total()&&R.n>=total()?'看成績':'下一個音'}</button>`:q.over?'':'<button id="show">看答案</button>')+((R.wait||!q.over)&&!C.len&&!R.only&&R.n?'<button id="stop">結束這輪</button>':'');
   }
   $('ask').textContent=a;$('sub').textContent=s;if($('acts').innerHTML!==act)$('acts').innerHTML=act;
   hud();
 }
 function hud(){
   if(C.mode==='look'){$('hud').innerHTML='';return}
-  const el=R.t0?Math.floor((Date.now()-R.t0)/1000):0;
+  const el=R.t0?Math.floor((clock()-R.t0)/1000):0;
   const rows=[[total()?`${R.n}/${total()}`:R.n,'題數'],[R.ok,'答對'],[R.run,'連對'],
     [timed()?Math.max(0,60-el):el,timed()?'剩餘秒數':'秒']];
   $('hud').innerHTML=rows.map(([v,t])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
@@ -616,6 +628,7 @@ $('acts').onclick=$('next').onclick=e=>{
   if(i==='again')enter();
   if(i==='weak')enter(R.miss);
   if(i==='show'&&!q.over){touch();reveal()}
+  if(i==='onward')onward();
   if(i==='stop')finish();
   if(i==='back')home();
 };
@@ -660,13 +673,13 @@ addEventListener('keydown',e=>{
 });
 setInterval(()=>{
   if(screen!=='play'||paused||C.mode==='look'||R.done||!R.t0)return;
-  if(timed()&&Date.now()-R.t0>=60000)finish();else hud();
+  if(timed()&&clock()-R.t0>=60000)finish();else hud();
 },250);
 mq.addEventListener('change',()=>{build();paint()});
 
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({R,q,mode:C.mode,screen}));
-const boot=d=>{if(d?.R&&d.screen!=='home'&&d.mode===C.mode){screen=d.screen;R=d.R;q=d.q;build();paint();if(q?.over&&!R.done)go()}else home()};
+const boot=d=>{if(d?.R&&d.screen!=='home'&&d.mode===C.mode){screen=d.screen;R=d.R;q=d.q;build();paint();if(q?.over&&!R.done&&!R.wait)go()}else home()};
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
 </script>
