@@ -210,6 +210,8 @@ main::before,main::after{display:none}
 .cell[data-f="1"] b{max-width:24px;transform:translateX(4px)}
 #keys{gap:4px}#keys .blk{font-size:13px}
 main{border-radius:36px 36px 0 0;padding-bottom:16px}}
+/* Between phone and desktop: a long question must not push the score onto its own line, or the neck jumps */
+@media(min-width:641px) and (max-width:899px){#top{flex-wrap:nowrap}#top>div{flex:1}#ask{font-size:min(36px,5vw);white-space:nowrap}#hud{flex:none;gap:16px}}
 /* Phone held sideways: question, neck and keys share one screen */
 @media(max-height:500px) and (min-width:641px){
 header{padding-block:2px}h1{font-size:16px}#exit,#snd{min-height:40px}
@@ -401,19 +403,20 @@ function pool(){
   if(R.only)p=p.filter(c=>R.only.includes(c.k));
   return p;
 }
-/* What the player sees as one question: in 找位置, open string and fret 12 ask the same thing */
-const ask=c=>C.mode==='find'?c.o+'-'+c.pc:c.k;
+/* A note can sit on one string up to three times (open, 12, 24). Each spot is its own question, named by pitch. */
+const spots=()=>cells().filter(c=>c.o===q.o&&c.pc===q.pc).sort((a,b)=>a.f-b.f);
+const which=k=>{const p=spots(),i=p.findIndex(c=>c.k===k);return p.length<2||i<0?'':i===0?'低音':i===p.length-1?'高音':'中音'};
 function next(){
   clearTimeout(timer);
   const every=pool();
-  let p=every.filter(c=>!R.used.includes(ask(c)));
+  let p=every.filter(c=>!R.used.includes(c.k));
   /* Timed and endless rounds start a new pass once every question has been asked */
-  if(!p.length){R.used=[];p=every.filter(c=>!q||ask(c)!==ask(q));if(!p.length)p=every}
+  if(!p.length){R.used=[];p=every.filter(c=>!q||c.k!==q.k);if(!p.length)p=every}
   const w=p.map(c=>c.pc!==undefined&&C.mode==='all'?1:weight(c.k));
   let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;
   while(i<p.length-1&&(r-=w[i])>0)i++;
   q={...p[i],label:spell(p[i].pc),miss:0,marks:{},bad:[],over:false,at:Date.now()};
-  R.used.push(ask(q));
+  R.used.push(q.k);
   if(C.mode==='name')q.marks[q.k]=['q',''];
   if(C.mode==='all')q.need=cells().filter(c=>c.pc===q.pc).map(c=>c.k);
   paint();
@@ -422,7 +425,7 @@ function next(){
 function blank(only){
   R={n:0,ok:0,run:0,top:0,str:{},full:true,t0:0,sum:0,cnt:0,miss:[],done:false,only:only||null,used:[],len:C.len,wait:0};
   if(C.mode==='look')return;
-  const size=new Set(pool().map(ask)).size;
+  const size=new Set(pool().map(c=>c.k)).size;
   if(only)R.len=size;else if(C.len&&C.len!==60)R.len=Math.min(C.len,size);
 }
 function start(only){
@@ -524,7 +527,9 @@ function tap(o,f){
   if(C.mode==='name'||q.marks[k])return;
   strum(o,f);touch();
   if(C.mode==='find'){
-    if(o===q.o&&pc===q.pc){q.marks[k]=['ok',q.label];settle(q.miss===0)}
+    if(k===q.k){q.marks[k]=['ok',q.label];settle(q.miss===0)}
+    /* Right note, other octave: say so without counting a mistake, as the microphone does */
+    else if(o===q.o&&pc===q.pc){q.marks[k]=['none',q.label];q.hint=`這是${which(k)} ${q.label}，要找${which(q.k)}的。`;paint()}
     else{q.hint='';q.marks[k]=['bad',plain(pc)];wrong(2)}
   }else if(pc===q.pc){
     q.marks[k]=['ok',q.label];
@@ -579,14 +584,13 @@ function listen(){
   if(R.done||q.over||paused){mic.held=m;mic.armed=false;return}
   if(m===mic.held)return;
   /* Right notes count at once; wrong ones need a clear pluck held longer, so string noise is ignored */
-  const right=goal().some(c=>c.o+c.f===m);
+  const right=m===q.o+q.f;
   if(mic.run>=(right?3:6)&&(right||mic.armed)){mic.held=m;mic.armed=false;played(m,right)}
 }
-const goal=()=>cells().filter(c=>c.o===q.o&&c.pc===q.pc);
 function played(m,right){
   const f=m-q.o,pc=m%12,k=key(q.o,f);touch();buzz(q.o,f);
   if(right){q.marks[k]=['ok',q.label];settle(q.miss===0);return}
-  if(pc===q.pc){q.hint=`聽到 ${plain(pc)}，音名對，但八度不對。`;paint();return}
+  if(pc===q.pc){q.hint=`聽到 ${plain(pc)}，音名對，但八度不對${which(q.k)?`，要找${which(q.k)}的`:''}。`;paint();return}
   q.hint=`聽到 ${plain(pc)}，再試一次。`;
   if(usable(q.o,f))q.marks[k]=['bad',plain(pc)];
   wrong(2);
@@ -730,7 +734,7 @@ function build(keep){
   $('tip').innerHTML=(N.scrollWidth>N.clientWidth+1?'指板可以左右滑動。':'')+(C.mode==='look'
     ?(C.heat?'數字是近期答對率，來自「找位置」和「認音名」，只存在這個瀏覽器。<button id="wipe">清除練習紀錄</button>':'點任一格會發聲，並標出所有同名音。')
     :C.mode==='name'?'鍵盤也能作答：按 C D E F G A B，升記號加 Shift。同一輪不重複出題，常錯、答得慢的位置優先。'
-    :C.mode==='all'?'把目前範圍內的同名音全部點出來，錯三次會公布答案。每題結束會停住並暫停計時，看完再按「下一個音」。同一輪不重複出題。':'第一次就點對才算分，錯兩次會公布答案。同一輪不重複出題，常錯、答得慢的位置優先。');
+    :C.mode==='all'?'把目前範圍內的同名音全部點出來，錯三次會公布答案。每題結束會停住並暫停計時，看完再按「下一個音」。同一輪不重複出題。':'第一次就點對才算分，錯兩次會公布答案；同音名但高低不對只提示，不算錯。同一輪不重複出題，常錯、答得慢的位置優先。');
 }
 function paint(){
   if(screen==='home'){
@@ -768,9 +772,9 @@ function paint(){
   let a,s,act='';
   if(look){a=pick===null?(C.heat?'熟練度':'看指板'):plain(pick)+' 的位置';s=C.heat?'藍色熟、白色普通、黃色要加強、灰色還沒練過':'先看熟，再回主畫面選別的玩法測自己'}
   else{
-    a=C.mode==='find'?`${strName(q.o)} 弦上的 ${q.label}`:C.mode==='name'?'亮起的是什麼音？':`找齊所有 ${q.label}`;
+    a=C.mode==='find'?`${strName(q.o)} 弦上的${which(q.k)} ${q.label}`:C.mode==='name'?'亮起的是什麼音？':`找齊所有 ${q.label}`;
     const left=C.mode==='all'?q.need.filter(k=>!q.marks[k]).length:0;
-    s=q.over?(q.miss||Object.values(q.marks).some(m=>m[0]==='on')?`答案是 ${C.mode==='name'?plain(q.pc):q.label}，記一下位置。`:'答對！'):q.hint?q.hint:q.miss?'不對，再試一次。':C.mode==='all'?`還有 ${left} 個`:C.mode==='name'?`${strName(q.o)} 弦第 ${q.f} 格`:mic.on?`彈出來，限 ${C.lo}–${C.hi} 格`:'點指板作答';
+    s=q.over?(q.miss||Object.values(q.marks).some(m=>m[0]==='on')?`答案是${C.mode==='name'?` ${plain(q.pc)}`:`${which(q.k)} ${q.label}，第 ${q.f} 格`.replace('第 0 格','空弦')}，記一下位置。`:'答對！'):q.hint?q.hint:q.miss?'不對，再試一次。':C.mode==='all'?`還有 ${left} 個`:C.mode==='name'?`${strName(q.o)} 弦第 ${q.f} 格`:(which(q.k)?`這條弦有 ${spots().length} 個 ${q.label}，`:'')+(mic.on?`彈出來，限 ${C.lo}–${C.hi} 格`:which(q.k)?{低音:'找最靠琴頭的',中音:'找中間那個',高音:'找最靠琴身的'}[which(q.k)]:'點指板作答');
     if(C.mode==='all'&&q.over)s=Object.values(q.marks).some(m=>m[0]==='on')?'白色是沒找到的位置，記一下。':q.miss?'找齊了，中間有點錯。':'全找到了！';
     act=(R.wait?`<button id="onward">${total()&&R.n>=total()?'看成績':'下一個音'}</button>`:q.over?'':'<button id="show">看答案</button>')+((R.wait||!q.over)&&!C.len&&!R.only&&R.n?'<button id="stop">結束這輪</button>':'');
   }
