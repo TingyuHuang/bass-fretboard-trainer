@@ -164,7 +164,7 @@ main::before{left:24px}main::after{right:24px}
 #set{display:grid;grid-template-columns:1.25fr 1fr;gap:26px 48px;max-width:1000px;margin:auto}
 #set h2{font-size:20px;font-weight:900;margin:0}
 #set section{display:flex;flex-wrap:wrap;align-content:flex-start;gap:14px 28px}
-#set h2,#frets,#set fieldset:has(#s-tune-std){width:100%}
+#set h2,#set fieldset:has(#s-tune-std){width:100%}
 #view{display:flex;justify-content:center}
 #go{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:center;background:var(--guard);padding-block:14px;margin-top:20px;z-index:2}
 #go p{margin:0}
@@ -217,7 +217,9 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 #keys{grid-template-rows:42px 42px;gap:4px;margin-bottom:18px;max-width:700px}#keys .blk{font-size:13px;line-height:1.1}}
 .scroll{overflow-x:auto;overflow-y:hidden}
 /* Fret range: a strip of neck with a handle at each end */
-#dual{position:relative;max-width:560px;height:48px;padding:0 14px;cursor:pointer;touch-action:pan-y}
+/* It sits right under the neck, above every option that can change height, so it never moves while in use */
+#frets{grid-column:1/-1;width:100%}
+#dual{position:relative;height:48px;padding:0 14px;cursor:pointer;touch-action:pan-y}
 #bar{position:relative;top:15px;height:18px;border-radius:9px;background:var(--line)}
 #fill{position:absolute;inset:0 calc(100% - var(--hi)/24*100%) 0 calc(var(--lo)/24*100%);background:var(--go);border-radius:4px}
 #bar i{position:absolute;z-index:1;left:calc(var(--v)/24*100%);top:6px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0006}
@@ -226,7 +228,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 #dual input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #1b1311;box-shadow:0 2px 6px #0008}
 #dual input::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #1b1311;box-shadow:0 2px 6px #0008}
 #dual input:focus{outline:none}#dual input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--ok);outline-offset:2px}#dual input:focus-visible::-moz-range-thumb{outline:3px solid var(--ok);outline-offset:2px}
-#marks{position:relative;max-width:532px;height:20px;margin:0 14px;font-size:13px;color:var(--soft)}
+#marks{position:relative;height:20px;margin:0 14px;font-size:13px;color:var(--soft)}
 #marks span{position:absolute;left:calc(var(--v)/24*100%);transform:translateX(-50%)}
 /* Whole neck on screen: markers shrink with the frets */
 .long .cell:not(.open) b,.long .cell:not(.open) b:empty,.long .cell .q,.long .cell .q:empty{width:min(calc(100% + 2px),38px);height:auto;aspect-ratio:1;font-size:12px}
@@ -682,7 +684,7 @@ function build(keep){
   $('snd').textContent=C.sound?'聲音：開':'聲音：關';
   const fr=span(),O=opens(),N=$('neck'),end=fr[fr.length-1]===LAST,thin=fr.length>13&&!roomy.matches;
   const at=f=>f-fr[0];
-  N.style.setProperty('--n',O.length);N.classList.toggle('long',fr.length>13);N.classList.toggle('scroll',thin);
+  N.style.setProperty('--n',O.length);N.classList.toggle('long',fr.length>13);N.classList.toggle('scroll',thin);N.style.paddingBottom='';
   N.style.setProperty('--t',fr.map(f=>`minmax(${thin?f===0?22:27:0}px,${(f===0?.55:2**(-(f-fr[0])/20)).toFixed(3)}fr)`).join(' ')+(end?` minmax(${thin?56:0}px,${mq.matches?1.3:fr.length>13?2.8:1.8}fr)`:''));N.style.setProperty('--cols',fr.length);N.style.setProperty('--at',Math.max(1,at(fr.length>13?17:20)+1));
   N.innerHTML='<div class="wood"></div>'+(fr[0]===0?'<div class="head"></div>':'')+(end?HORNS+'<div class="body"><i></i></div>'+O.map((o,s)=>`<div class="run" data-o="${o}" style="--s:${s};--w:${strThick(o).toFixed(1)}px"></div>`).join(''):'')+
     fr.filter(f=>[3,5,7,9,12,15,17,19,21,24].includes(f)).map(f=>`<div class="dot" style="--f:${at(f)}">${f%12===0?'<i></i><i></i>':'<i></i>'}</div>`).join('')+
@@ -692,11 +694,10 @@ function build(keep){
   $('keys').innerHTML=nat+blk;$('keys').hidden=C.mode!=='name';
   $('modes').innerHTML=MODES.map(([v,t,d])=>`<button id="m-${v}" data-v="${v}" aria-pressed="${C.mode===v}"><b>${t}</b>${d}</button>`).join('');
   const seg=(k,t,opts)=>`<fieldset><legend>${t}</legend><div class="seg">${opts.map(([v,l,on])=>`<button id="s-${k}-${v}" data-k="${k}" data-v="${v}" aria-pressed="${on??String(C[k])===String(v)}">${l}</button>`).join('')}</div></fieldset>`;
-  if(!keep)$('set').innerHTML='<section><h2>練習範圍</h2>'+
+  if(!keep)$('set').innerHTML=slider()+'<section><h2>練習範圍</h2>'+
     seg('inst','樂器',[['bass','貝斯'],['guitar','吉他']])+
     (guitar()?seg('g','弦數',[[6,'6 弦'],[7,'7 弦']]):seg('n','弦數',[[4,'4 弦'],[5,'5 弦'],[6,'6 弦']]))+
     seg('tune','調弦：'+O.map(openName).join(' '),tunings().map(([v,l])=>[v,l,v===tuning()[0]]))+
-    slider()+
     seg('on','練哪幾條弦',O.map(o=>[o,strName(o),C.on.includes(o)]))+
     seg('nat','音',[[true,'自然音'],[false,'含升降']])+
     (C.nat?'':seg('acc','寫法',[['sharp','♯'],['flat','♭'],['mix','混合']]))+
@@ -707,6 +708,8 @@ function build(keep){
   slide();
   $('view').innerHTML=C.mode==='look'?seg('heat','顯示',[[false,'音名'],[true,'熟練度']]):'';
   $('start').textContent=C.mode==='look'?'打開指板':'開始遊戲';
+  /* A scroll bar that takes up room must not make the neck taller, or everything below it shifts */
+  const bar=N.offsetHeight-N.clientHeight;if(bar)N.style.paddingBottom=`calc(var(--pad) - ${bar}px)`;
   $('tip').innerHTML=(N.scrollWidth>N.clientWidth+1?'指板可以左右滑動。':'')+(C.mode==='look'
     ?(C.heat?'數字是近期答對率，來自「找位置」和「認音名」，只存在這個瀏覽器。<button id="wipe">清除練習紀錄</button>':'點任一格會發聲，並標出所有同名音。')
     :C.mode==='name'?'鍵盤也能作答：按 C D E F G A B，升記號加 Shift。同一輪不重複出題，常錯、答得慢的位置優先。'
