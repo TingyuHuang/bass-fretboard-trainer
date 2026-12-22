@@ -113,8 +113,11 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 .horn{grid-column:var(--at)/-1;overflow:hidden;transform:scaleY(-1)}
 .up{top:0}.low{bottom:0}
 .horn .skin{fill:var(--skin)}.horn .edge{fill:none;stroke:var(--rim);stroke-width:3;vector-effect:non-scaling-stroke}.horn .plate{fill:var(--plate);stroke:#0005;stroke-width:1.5;vector-effect:non-scaling-stroke}
-.body{grid-area:1/calc(var(--cols) + 1)/calc(var(--n) + 1)/-1;position:relative;background:var(--plate);border-left:max(5px,.8vw) solid #2d1914;box-shadow:inset 14px 0 12px -10px #0009;pointer-events:none}
-.body i{position:absolute;inset:3% 20% 3% 38%;border-radius:8px;background:linear-gradient(90deg,#2b2b2e,#0d0d0f);box-shadow:0 0 0 1px #fff4,0 4px 8px #0008}
+.body{grid-area:1/calc(var(--cols) + 1)/calc(var(--n) + 1)/-1;position:relative;overflow:hidden;background:var(--plate);pointer-events:none}
+/* The fretboard runs a little past the last fret and ends in a soft curve */
+.body::before{content:"";position:absolute;inset:0 auto 0 0;width:clamp(12px,2vw,26px);border-radius:0 100% 100% 0/0 16% 16% 0;background:linear-gradient(#54342a,#3b231c 45%,#2d1914);box-shadow:3px 0 6px #000a,inset -2px 0 2px #fff2}
+/* Only the near half of the pickup fits; the rest is past the edge of the screen */
+.body i{position:absolute;inset:4% -30% 4% 66%;border-radius:10px;background:linear-gradient(90deg,#2b2b2e,#0d0d0f);box-shadow:0 0 0 1px #fff4,0 4px 8px #0008}
 .run{grid-row:calc(var(--n) - var(--s));grid-column:calc(var(--cols) + 1);position:relative;pointer-events:none}
 .run::before{content:"";position:absolute;inset:calc(50% - var(--w)/2) 0 auto;height:var(--w);background:linear-gradient(#f4f2ef,#8d8883);box-shadow:0 3px 2px #0007}
 .run.buzz::before{visibility:hidden}
@@ -276,8 +279,8 @@ const bass=([,,fill,guard])=>`<svg viewBox="0 0 40 40" aria-hidden="true"><path 
 /* Body outline above and below the end of the neck: the long horn is on the low-string side,
    which is the bottom here, and the other side is cut back. Paths are written upside down and flipped in CSS. */
 const horn=(side,edge,plate)=>`<svg class="horn ${side}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="skin" d="${edge}L101 101L101 -1Z"/><path class="edge" d="${edge}"/><path class="plate" d="${plate}"/></svg>`;
-const HORNS=horn('low','M3 -1C3 12 10 17 20 22C34 29 42 46 43 68C43.500 82 45 92 48 101','M101 48L68 48C58 48 55 56 57 66C60 78 61 90 62 101L101 101Z')
-  +horn('up','M51 -1C52 22 57 36 60 56C62 72 62 86 61 101','M62 -1C63 16 68 28 76 38C84 47 92 50 101 50L101 -1Z');
+const HORNS=horn('low','M3 -1C3 12 10 17 20 22C34 29 42 46 43 68C43.500 82 45 92 48 101','M115 48L68 48C58 48 55 56 57 66C60 78 61 90 62 101L62 115L115 115Z')
+  +horn('up','M51 -1C52 22 57 36 60 56C62 72 62 86 61 101','M62 -15L62 -1C63 16 68 28 76 38C84 47 92 50 101 50L115 50L115 -15Z');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let C={mode:'find',inst:'bass',n:4,g:6,tune:'std',on:[28,33,38,43],range:3,nat:true,acc:'mix',len:20,sound:true,heat:false,gate:1,dev:'',input:'tap',paint:'red',...load('bfb-cfg',{})};
