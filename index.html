@@ -101,7 +101,7 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 .joined .wood{box-shadow:0 8px 10px #0006}
 .sky,.horn{position:absolute;left:0;width:100%;height:var(--pad);pointer-events:none}
 .sky{grid-column:1/var(--at);background:var(--sky)}
-.horn{grid-column:var(--at)/-1;overflow:hidden}
+.horn{grid-column:var(--at)/-1;overflow:hidden;transform:scaleY(-1)}
 .up{top:0}.low{bottom:0}
 .horn .air{fill:var(--sky)}.horn .edge{fill:none;stroke:#fff8;stroke-width:2.5;vector-effect:non-scaling-stroke}.horn .plate{fill:var(--guard);stroke:#0005;stroke-width:1.5;vector-effect:non-scaling-stroke}
 .body{grid-area:1/calc(var(--cols) + 1)/calc(var(--n) + 1)/-1;position:relative;background:var(--guard);border-left:max(5px,.8vw) solid #2d1914;box-shadow:inset 14px 0 12px -10px #0009;pointer-events:none}
@@ -264,10 +264,11 @@ const MODES=[['find','找位置','給你音名，找出在哪一格'],['name','�
 const PAINT=[['red','紅色','#d0341f','#fff'],['burst','夕陽漸層','url(#sun)','#fff'],['black','黑色','#1b1b1f','#fff'],['cream','奶油白','#f3ecd6','#5a2618'],['blue','金屬藍','#3179b5','#fff'],['surf','衝浪綠','#9ad8c0','#fff'],['wood','原木','#dcae72','#1b1311']];
 const BODY='M13 3c-4 1-6 5-5 10 .6 3 1 5-1 8-3 4-4 7-3 11 1.5 5 8 6 16 6s14.5-1 16-6c1-4 0-7-3-11-2-3-1.6-5-1-8 .8-4-.5-7-3-8-2.500-.8-3.500 2-4 5h-8c-.5-3-1.500-7.700-4-7z';
 const bass=([,,fill,guard])=>`<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${BODY}" fill="${fill}" stroke="#0008" stroke-width="1"/><path d="M12 12c0 6 1 9-1 13 3 5 9 5 12 1 3 1 6 0 6-4-2-3-2-6-1-10z" fill="${guard}"/><path d="M18 0h4v17h-4z" fill="#3b231c"/><path d="M15 21h10M16 31h8" stroke="#8d8883" stroke-width="2.500"/></svg>`;
-/* Body outline above and below the end of the neck: the upper horn sweeps out along the neck, the lower side is cut back */
+/* Body outline above and below the end of the neck: the long horn is on the low-string side,
+   which is the bottom here, and the other side is cut back. Paths are written upside down and flipped in CSS. */
 const horn=(side,edge,plate)=>`<div class="sky ${side}"></div><svg class="horn ${side}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="air" d="${edge}L-1 101L-1 -1Z"/><path class="edge" d="${edge}"/><path class="plate" d="${plate}"/></svg>`;
-const HORNS=horn('up','M3 -1C3 12 10 17 20 22C34 29 42 46 43 68C43.500 82 45 92 48 101','M101 18L59 18C50 18 47 28 51 42C56 60 60 78 62 101L101 101Z')
-  +horn('low','M51 -1C52 22 57 36 60 56C62 72 62 86 61 101','M62 -1C63 20 69 34 72 54C74 70 74 86 73 101L101 101L101 -1Z');
+const HORNS=horn('low','M3 -1C3 12 10 17 20 22C34 29 42 46 43 68C43.500 82 45 92 48 101','M101 18L59 18C50 18 47 28 51 42C56 60 60 78 62 101L101 101Z')
+  +horn('up','M51 -1C52 22 57 36 60 56C62 72 62 86 61 101','M62 -1C63 20 69 34 72 54C74 70 74 86 73 101L101 101L101 -1Z');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let C={mode:'find',inst:'bass',n:4,g:6,tune:'std',on:[28,33,38,43],range:3,nat:true,acc:'mix',len:20,sound:true,heat:false,gate:1,dev:'',input:'tap',paint:'red',...load('bfb-cfg',{})};
