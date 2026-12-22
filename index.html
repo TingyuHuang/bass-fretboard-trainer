@@ -231,7 +231,8 @@ const TUNE={
   4:set([28,33,38,43],['dropd','Drop D',[26,33,38,43]],['dropc','Drop C',[24,31,36,41]],['bead','BEAD',[23,28,33,38]]),
   5:set([23,28,33,38,43],['dropa','Drop A',[21,28,33,38,43]],['highc','高音 C',[28,33,38,43,48]]),
   6:set([23,28,33,38,43,48]),
-  guitar:set([40,45,50,55,59,64],['dropd','Drop D',[38,45,50,55,59,64]],['dropc','Drop C',[36,43,48,53,57,62]],['dadgad','DADGAD',[38,45,50,55,57,62]],
+  g7:set([35,40,45,50,55,59,64],['dropa','Drop A',[33,40,45,50,55,59,64]],['dropg','Drop G',[31,38,43,48,53,57,62]]),
+  g6:set([40,45,50,55,59,64],['dropd','Drop D',[38,45,50,55,59,64]],['dropc','Drop C',[36,43,48,53,57,62]],['dadgad','DADGAD',[38,45,50,55,57,62]],
     ['openg','Open G',[38,43,50,55,59,62]],['opend','Open D',[38,45,50,54,57,62]],['opene','Open E',[40,47,52,56,59,64]])
 };
 const RANGE=[[0,4],[0,7],[5,12],[0,12],[12,20],[6,11]];
@@ -242,13 +243,13 @@ const BODY='M13 3c-4 1-6 5-5 10 .6 3 1 5-1 8-3 4-4 7-3 11 1.5 5 8 6 16 6s14.5-1 
 const bass=([,,fill,guard])=>`<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${BODY}" fill="${fill}" stroke="#0008" stroke-width="1"/><path d="M12 12c0 6 1 9-1 13 3 5 9 5 12 1 3 1 6 0 6-4-2-3-2-6-1-10z" fill="${guard}"/><path d="M18 0h4v17h-4z" fill="#3b231c"/><path d="M15 21h10M16 31h8" stroke="#8d8883" stroke-width="2.500"/></svg>`;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let C={mode:'find',inst:'bass',n:4,tune:'std',on:[28,33,38,43],range:3,nat:true,acc:'mix',len:20,sound:true,heat:false,gate:1,dev:'',input:'tap',paint:'red',...load('bfb-cfg',{})};
+let C={mode:'find',inst:'bass',n:4,g:6,tune:'std',on:[28,33,38,43],range:3,nat:true,acc:'mix',len:20,sound:true,heat:false,gate:1,dev:'',input:'tap',paint:'red',...load('bfb-cfg',{})};
 let stat=load('bfb-stat',{}),best=load('bfb-best',{});
 let R,q,timer=0,pick=null,screen='home',paused=0,peek=null;
 const mic={on:false,token:0};
 
 const guitar=()=>C.inst==='guitar';
-const tunings=()=>TUNE[guitar()?'guitar':C.n];
+const tunings=()=>TUNE[guitar()?'g'+C.g:C.n];
 const tuning=()=>tunings().find(t=>t[0]===C.tune)||tunings()[0];
 const opens=()=>tuning()[2];
 const pcOf=(o,f)=>(o+f)%12;
@@ -260,7 +261,7 @@ const strName=o=>{
   const same=opens().filter(x=>x%12===o%12),i=same.indexOf(o),high=!guitar()&&o===48;
   return(same.length>1?(i===0?'低音 ':i===same.length-1?'高音 ':'中音 '):high?'高音 ':'')+openName(o);
 };
-const strThick=o=>guitar()?4.2-opens().indexOf(o)*.58:6.5-(o-23)*.16;
+const strThick=o=>guitar()?1.3+(opens().length-1-opens().indexOf(o))*.58:6.5-(o-23)*.16;
 /* Practice history follows the open pitch, so a retuned string keeps its own record */
 const key=(o,f)=>(guitar()?'g':'')+o+':'+f;
 const usable=(o,f)=>C.on.includes(o)&&f>=RANGE[C.range][0]&&f<=RANGE[C.range][1];
@@ -408,7 +409,7 @@ function onward(){
   R.t0+=held;R.wait=0;next();
 }
 function go(){if(total()&&R.n>=total())finish();else next()}
-function sig(){return[C.mode,guitar()?'guitar':C.n,C.on.join(),C.range,C.nat,R.len].join('|')}
+function sig(){return[C.mode,guitar()?(C.g===7?'guitar7':'guitar'):C.n,C.on.join(),C.range,C.nat,R.len].join('|')}
 /* full=false: the player left before the end, so the round is shown but never counts as a best */
 function finish(full=true){
   clearTimeout(timer);R.done=true;R.full=full;R.secs=Math.round(((R.wait||paused||Date.now())-R.t0)/1000);paused=R.wait=0;
@@ -469,9 +470,9 @@ const GATE=[.02,.007,.0025],FRAME=40;
 /* YIN pitch detection on audio reduced to about 12 kHz; covers low A (27.5 Hz) to the 20th fret.
    Guitar sits higher, so it gets finer steps, a shorter window and a higher range. */
 function pitch(buf,sr){
-  const g=guitar(),D=Math.max(1,Math.round(sr/(g?24000:12000))),rate=sr/D,N=Math.floor(rate*(g?.06:.12)),x=new Float32Array(N),from=buf.length-N*D;
+  const g=guitar(),D=Math.max(1,Math.round(sr/(g?24000:12000))),rate=sr/D,N=Math.floor(rate*(g?.07:.12)),x=new Float32Array(N),from=buf.length-N*D;
   for(let i=0;i<N;i++){let v=0;for(let j=0;j<D;j++)v+=buf[from+i*D+j];x[i]=v/D}
-  const max=Math.floor(rate/(g?60:26)),min=Math.floor(rate/(g?1150:450)),W=N-max-1,d=new Float32Array(max+1);
+  const max=Math.floor(rate/(g?46:26)),min=Math.floor(rate/(g?1150:450)),W=N-max-1,d=new Float32Array(max+1);
   let sum=0;d[0]=1;
   for(let t=1;t<=max;t++){
     let e=0;for(let i=0;i<W;i++){const v=x[i]-x[i+t];e+=v*v}
@@ -599,7 +600,7 @@ function build(){
   const seg=(k,t,opts)=>`<fieldset><legend>${t}</legend><div class="seg">${opts.map(([v,l,on])=>`<button id="s-${k}-${v}" data-k="${k}" data-v="${v}" aria-pressed="${on??String(C[k])===String(v)}">${l}</button>`).join('')}</div></fieldset>`;
   $('set').innerHTML='<section><h2>練習範圍</h2>'+
     seg('inst','樂器',[['bass','貝斯'],['guitar','吉他']])+
-    (guitar()?'':seg('n','弦數',[[4,'4 弦'],[5,'5 弦'],[6,'6 弦']]))+
+    (guitar()?seg('g','弦數',[[6,'6 弦'],[7,'7 弦']]):seg('n','弦數',[[4,'4 弦'],[5,'5 弦'],[6,'6 弦']]))+
     seg('tune','調弦：'+O.map(openName).join(' '),tunings().map(([v,l])=>[v,l,v===tuning()[0]]))+
     seg('range','把位',[[0,'0–4 格'],[1,'0–7 格'],[2,'5–12 格'],[5,'6–11 格'],[3,'0–12 格'],[4,'12–20 格']])+
     seg('on','練哪幾條弦',O.map(o=>[o,strName(o),C.on.includes(o)]))+
@@ -680,7 +681,7 @@ $('acts').onclick=$('next').onclick=e=>{
   if(i==='stop')finish();
   if(i==='back')home();
 };
-function change(id){if(/^s-(n|inst|tune|range)-/.test(id))peek=null;save('bfb-cfg',C);blank();build();paint();$(id)?.focus({preventScroll:true})}
+function change(id){if(/^s-(n|g|inst|tune|range)-/.test(id))peek=null;save('bfb-cfg',C);blank();build();paint();$(id)?.focus({preventScroll:true})}
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b){C.mode=b.dataset.v;change(b.id)}};
 $('set').onclick=$('view').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -691,7 +692,7 @@ $('set').onclick=$('view').onclick=e=>{
     C.on=on;
   }else C[k]=v==='true'?true:v==='false'?false:isNaN(v)?v:+v;
   if(k==='tune')C.on=opens().filter((_,i)=>kept[i]);
-  if(k==='n'||k==='inst'){C.tune=tuning()[0];C.on=[...opens()]}
+  if(k==='n'||k==='g'||k==='inst'){C.tune=tuning()[0];C.on=[...opens()]}
   change(b.id);
 };
 const openPaint=on=>{$('paint').classList.toggle('open',on);$('finish').setAttribute('aria-expanded',on)};
