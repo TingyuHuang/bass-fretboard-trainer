@@ -89,12 +89,18 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 
 /* neck */
 #neck{display:grid;grid-template-columns:var(--t);grid-template-rows:repeat(var(--n),min(clamp(46px,8.2vw,80px),340px/var(--n)))}
-.wood{grid-area:1/1/calc(var(--n) + 1)/-1;background:linear-gradient(#54342a,#3b231c 45%,#2d1914);box-shadow:0 10px 0 var(--deep)}
+.wood{grid-area:1/1/calc(var(--n) + 1)/calc(var(--cols) + 1);background:linear-gradient(#54342a,#3b231c 45%,#2d1914);box-shadow:0 10px 0 var(--deep)}
 .head{grid-area:1/1/calc(var(--n) + 1)/2;background:linear-gradient(#efc88a,#d8a660);border-right:7px solid #f8f4ea}
 .dot{grid-row:1/calc(var(--n) + 1);grid-column:calc(var(--f) + 1);display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;pointer-events:none}
 .dot i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9d3cb 60%,#a9a29b)}
 .cell{grid-row:calc(var(--n) - var(--s));grid-column:calc(var(--f) + 1);position:relative;display:grid;place-items:center;border-right:4px solid #c9c6c2}
 .cell.open{border-color:transparent}
+/* Past fret 24 the neck meets the body: end of the fretboard, a pickup, and the strings running on to the bridge */
+.body{grid-area:1/calc(var(--cols) + 1)/calc(var(--n) + 1)/-1;position:relative;border-left:max(5px,.8vw) solid #2d1914;box-shadow:inset 14px 0 12px -10px #0009;pointer-events:none}
+.body i{position:absolute;inset:3% 20% 3% 38%;border-radius:8px;background:linear-gradient(90deg,#2b2b2e,#0d0d0f);box-shadow:0 0 0 1px #fff4,0 4px 8px #0008}
+.run{grid-row:calc(var(--n) - var(--s));grid-column:calc(var(--cols) + 1);position:relative;pointer-events:none}
+.run::before{content:"";position:absolute;inset:calc(50% - var(--w)/2) 0 auto;height:var(--w);background:linear-gradient(#f4f2ef,#8d8883);box-shadow:0 3px 2px #0007}
+.run.buzz::before{visibility:hidden}
 .cell::before{content:"";position:absolute;left:0;right:-4px;top:calc(50% - var(--w)/2);height:var(--w);background:linear-gradient(#f4f2ef,#8d8883);box-shadow:0 3px 2px #0007}
 .cell:disabled{cursor:default;background:#0009}
 .cell.dim{background:#0009}
@@ -303,7 +309,7 @@ function buzz(o,f){
   const N=$('neck'),row=[...N.querySelectorAll(`.cell[data-o="${o}"]`)],at=row.findIndex(c=>+c.dataset.f===f);
   if(still.matches||at<0)return;
   waves[o]?.();
-  const first=f===0?1:at,part=row.slice(first),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const first=f===0?1:at,part=[...row.slice(first),...N.querySelectorAll(`.run[data-o="${o}"]`)],svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('class','wave');svg.setAttribute('aria-hidden','true');
   svg.style.cssText=`--s:${opens().indexOf(o)};--from:${first+1}`;
   const thick=parseFloat(row[0].style.getPropertyValue('--w'));
@@ -593,11 +599,11 @@ function build(){
   document.title=`${guitar()?'吉他':'貝斯'}指板練習`;
   $('name').textContent=screen==='home'?document.title:(screen==='result'?'成績結算：':'')+`${mode[1]}，${RANGE[C.range].join('–\u2060')}\u00a0格`+(tuning()===tunings()[0]?'':'，'+tuning()[1]);
   $('snd').textContent=C.sound?'聲音：開':'聲音：關';
-  const fr=span(),O=opens(),N=$('neck');
+  const fr=span(),O=opens(),N=$('neck'),end=fr[fr.length-1]===24;
   N.style.setProperty('--n',O.length);N.classList.toggle('long',fr.length>13);
-  N.style.setProperty('--t',fr.map(f=>`minmax(0,${(f===0?.55:2**(-(f-fr[0])/20)).toFixed(3)}fr)`).join(' '));
+  N.style.setProperty('--t',fr.map(f=>`minmax(0,${(f===0?.55:2**(-(f-fr[0])/20)).toFixed(3)}fr)`).join(' ')+(end?` minmax(0,${mq.matches?.8:fr.length>13?2.4:1.4}fr)`:''));N.style.setProperty('--cols',fr.length);
   const at=f=>f-fr[0];
-  N.innerHTML='<div class="wood"></div>'+(fr[0]===0?'<div class="head"></div>':'')+
+  N.innerHTML='<div class="wood"></div>'+(fr[0]===0?'<div class="head"></div>':'')+(end?'<div class="body"><i></i></div>'+O.map((o,s)=>`<div class="run" data-o="${o}" style="--s:${s};--w:${strThick(o).toFixed(1)}px"></div>`).join(''):'')+
     fr.filter(f=>[3,5,7,9,12,15,17,19,21,24].includes(f)).map(f=>`<div class="dot" style="--f:${at(f)}">${f%12===0?'<i></i><i></i>':'<i></i>'}</div>`).join('')+
     O.map((o,s)=>fr.map(f=>`<button class="cell${f===0?' open':''}" data-o="${o}" data-f="${f}" style="--s:${s};--f:${at(f)};--w:${strThick(o).toFixed(1)}px" aria-label="${strName(o)} 弦${f?'第 '+f+' 格':'空弦'}"><b></b></button>`).join('')).join('');
   const nat=NAT.map((pc,i)=>`<button data-pc="${pc}" style="--k:${i*2+1}">${SH[pc]}</button>`).join('');
