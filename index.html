@@ -179,12 +179,13 @@ main::before{left:24px}main::after{right:24px}
 #view{display:flex;justify-content:center}
 #go{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:center;background:var(--guard);padding-block:14px;margin-top:20px;z-index:2}
 #go p{margin:0}#sum:empty{display:none}
-/* More options than fit: whatever scrolls under this bar fades out, and a button names what is below */
-#go::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:32px;background:linear-gradient(transparent,var(--guard));pointer-events:none}
-#go:has(#more[hidden])::before,#go:has(#more.up)::before{display:none}
-#more{min-height:56px;padding:0 20px;border-radius:28px;border:2px solid;font-weight:700;display:flex;align-items:center;gap:10px;white-space:nowrap}#more[hidden]{display:none}
-#more i{width:10px;height:10px;border:solid;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg);animation:nudge .7s 1s 3 alternate}
-#more.up i{transform:translateY(3px) rotate(225deg);animation:none}
+/* More options than fit on screen: one line sums up the current settings and leads down to them */
+#go:has(#more:not([hidden])){border-top:1px solid var(--line)}
+#more{order:1;min-height:44px;max-width:100%;font-size:15px;display:flex;align-items:center;gap:8px;white-space:nowrap}#more[hidden]{display:none}
+#more span{color:var(--soft);overflow:hidden;text-overflow:ellipsis}#more span:empty{display:none}
+#more i{flex:none;width:8px;height:8px;margin:0 3px;border:solid;border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg);animation:nudge .7s 1s 3 alternate}
+#more.up i{transform:translateY(2px) rotate(225deg);animation:none}
+#sum{order:2}
 @keyframes nudge{to{transform:translateY(3px) rotate(45deg)}}
 #start{min-height:56px;padding:0 44px;border-radius:28px;background:var(--go);color:var(--goink);font-size:20px;font-weight:900}
 dialog{border:0;border-radius:20px;padding:24px;max-width:min(400px,calc(100vw - 32px));background:var(--guard);color:var(--ink)}
@@ -210,7 +211,7 @@ header{gap:8px 12px}
 #paint div div{justify-content:space-between}#paint #paints button{flex:0 1 44px}#paint #paints button[aria-pressed=true]{border-color:var(--ink)}
 #exit,#snd{padding:0 13px}[data-screen=play] h1{font-size:17px}
 main::before,main::after{display:none}
-#set{grid-template-columns:1fr}#go{gap:6px 8px;padding-block:10px}#go #sum{flex-basis:100%;text-align:center}#res{grid-template-columns:1fr}#nums{grid-template-columns:repeat(3,1fr);gap:12px}#nums dd{font-size:22px}#next button{flex:1 1 40%;padding:0 12px}#next #again{flex-basis:100%}#start{flex:1;padding:0 12px}#more{padding:0 16px}[data-screen=home] main{padding-top:20px}#peek{margin-top:12px}#modes button{padding:12px}
+#set{grid-template-columns:1fr}#go{flex-direction:column;gap:4px;padding-block:4px 12px}#more{order:-1}#res{grid-template-columns:1fr}#nums{grid-template-columns:repeat(3,1fr);gap:12px}#nums dd{font-size:22px}#next button{flex:1 1 40%;padding:0 12px}#next #again{flex-basis:100%}#start{width:100%}[data-screen=home] main{padding-top:20px}#peek{margin-top:12px}#modes button{padding:12px}
 #top{min-height:0;padding-bottom:12px;align-items:center;gap:8px 16px}#top>div{display:contents}#ask,#sub{width:100%;margin:0}#acts #onward{flex:1 0 100%}#top #acts{order:2;margin:0}#hud{gap:20px}#hud dd{font-size:22px}
 [data-screen=play] #neck{grid-template-rows:repeat(var(--n),58px)}
 .head{border-right-width:4px}.cell{border-right-width:3px}.cell::before{right:-3px}
@@ -260,6 +261,8 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 /* With the body on show, the strings give up some height to the space around the neck */
 [data-screen=home] #neck.framed{--pad:40px;grid-template-rows:repeat(var(--n),32px)}
 @media(max-width:640px){#neck.framed{--pad:50px}[data-screen=home] #neck.framed{--pad:28px}[data-screen=result] #neck.framed{--pad:18px}[data-screen=play] #neck.framed{grid-template-rows:repeat(var(--n),min(54px,300px/var(--n)))}}
+/* Small phones: keep the fret slider clear of the start button */
+@media(max-width:640px) and (max-height:700px){[data-screen=home] #neck.framed{--pad:16px}[data-screen=home] main{padding-top:12px}#more{min-height:40px}#start{min-height:50px}#go{padding-bottom:8px}#go:has(#more:not([hidden])) #sum{display:none}}
 /* Naming notes: the neck is only looked at, so on short screens it gives way to the answer keys */
 @media(min-height:501px){[data-screen=play]:has(#keys:not([hidden])) #neck.framed{--pad:24px;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n),28vh/var(--n)))}}
 @media(max-height:500px) and (min-width:641px){#neck.framed,[data-screen=home] #neck.framed{--pad:22px}
@@ -292,7 +295,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}main::bef
 </section>
 <div id="set" class="h"></div><div id="view" class="p"></div><p id="tip" class="p"></p>
 <div id="per" class="s"></div>
-<div id="go" class="h"><button id="start"></button><button id="more" hidden><span></span><i></i></button><p id="sum"></p></div></main>
+<div id="go" class="h"><button id="more" hidden><span></span><b></b><i></i></button><button id="start"></button><p id="sum"></p></div></main>
 <dialog id="quit"><p><strong>要離開這輪嗎？</strong>會先結算目前成績，標示為未完成，不列入最佳成績。</p><div><button id="stay">繼續玩</button><button id="leave">離開，看成績</button></div></dialog>
 <script>
 {
@@ -885,9 +888,7 @@ function paint(){
       const{o,f}=peek,pc=pcOf(o,f);
       $('peek').textContent=`${strName(o)} 弦${f?`第 ${f} 格`:'空弦'}：${SH[pc]}${SH[pc]===FL[pc]?'':' 或 '+FL[pc]}`;
     }else $('peek').textContent='點琴格聽音、看音名，按住沿弦拖可滑音'+($('neck').scrollWidth>$('neck').clientWidth+1?'。拖灰色區域可捲動指板':'');
-    const b=best[sig()];
     more();
-    $('sum').textContent=C.mode==='look'?'':(timed()?'60 秒內答越多越好':total()?`這輪 ${total()} 題`:'不限題數，隨時可結束')+(b?`，最佳 ${b.ok} 題${timed()?'':`、${b.secs} 秒`}`:'');
     return;
   }
   let M=q?.marks||{};const look=C.mode==='look';
@@ -998,12 +999,16 @@ $('set').onclick=$('view').onclick=e=>{
 function more(){
   const e=document.documentElement,room=e.scrollHeight-e.clientHeight,b=$('more');
   b.hidden=screen!=='home'||room<40;
-  const up=!b.hidden&&scrollY>room-60;
-  b.classList.toggle('up',up);b.firstChild.textContent=up?'回到指板':'更多選項';
+  const up=!b.hidden&&(scrollY>room-60||($('set').querySelector('section')?.getBoundingClientRect().top??1e4)<e.clientHeight*.4);
+  b.classList.toggle('up',up);
+  if(screen!=='home')return;
+  const size=timed()?'60 秒':total()?total()+' 題':'不限題數',look=C.mode==='look',z=best[sig()],top=z?`最佳 ${z.ok} 題${timed()?'':`、${z.secs} 秒`}`:'';
+  b.children[0].textContent=up?'':[opens().length+' 弦',tuning()[1],C.nat?'自然音':'含升降',...look?[]:[size]].join('・');
+  b.children[1].textContent=up?'回到指板':'更改';
+  $('sum').textContent=look?'':b.hidden?[timed()?'60 秒內答越多越好':total()?`這輪 ${total()} 題`:'不限題數，隨時可結束',top].filter(Boolean).join('，'):top;
 }
 $('more').onclick=()=>{
-  const at=$('set').querySelector('section').getBoundingClientRect().top;
-  const to=$('more').classList.contains('up')?0:scrollY+(at>60?at-20:innerHeight*.6);
+  const to=$('more').classList.contains('up')?0:scrollY+$('set').querySelector('section').getBoundingClientRect().top-20;
   scrollTo({top:to,behavior:still.matches?'auto':'smooth'});
 };
 addEventListener('scroll',more,{passive:true});addEventListener('resize',more);
