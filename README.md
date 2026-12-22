@@ -78,3 +78,7 @@ python3 -m http.server 8000
 - 音高辨識：Web Audio API 加 [YIN 演算法](https://doi.org/10.1121/1.1458024)
 - 撥弦音色：Karplus–Strong 合成，不使用音檔
 - 推到 `main` 後由 GitHub Pages 部署
+
+## 授權
+
+[MIT](LICENSE)
