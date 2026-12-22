@@ -887,7 +887,7 @@ function paint(){
     M={};
     for(const c of cells()){
       if(C.heat==='time'){const t=Math.round(quick(stat[c.k])/100)/10;M[c.k]=t?[t<2?'t1':t<3?'t2':t<5?'t3':t<7?'t4':'t5',t<9.95?t.toFixed(1):Math.round(t)]:['none','–']}
-      else if(C.heat){const s=stat[c.k],p=s?Math.round(100*(1-s.m/s.n)):0;M[c.k]=s?[p>=90?'t1':p>=75?'t2':p>=50?'t3':'t4',p]:['none','–']}
+      else if(C.heat){const s=stat[c.k],p=s?Math.round(100*(1-s.m/s.n)):0;M[c.k]=s?[p>=90?'t1':p>=75?'t2':p>=50?'t3':p>=25?'t4':'t5',p]:['none','–']}
       else M[c.k]=[c.pc===pick?'same':'on',plain(c.pc)];
     }
   }else if(R.done){
@@ -902,7 +902,7 @@ function paint(){
   for(const b of $('keys').children){const pc=+b.dataset.pc;b.className=(b.classList.contains('blk')?'blk ':'')+(q?.bad?.includes(pc)?'bad':q?.over&&pc===q.pc?'ok':'')}
   if(screen==='result')return result();
   let a,s,act='';
-  if(look){a=pick===null?(C.heat==='time'?'反應時間':C.heat?'正確性':'看指板'):plain(pick)+' 的位置';s=C.heat==='time'?'綠色不到 2 秒、黃色 2 秒起、橘色 3 秒起、紅色 5 秒起、暗紅色 7 秒起、灰色還沒有紀錄':C.heat?'綠色 90% 以上、黃色 75% 以上、橘色 50% 以上、紅色更低、灰色還沒練過':'先看熟，再回主畫面選別的玩法測自己'}
+  if(look){a=pick===null?(C.heat==='time'?'反應時間':C.heat?'正確性':'看指板'):plain(pick)+' 的位置';s=C.heat==='time'?'綠色不到 2 秒、黃色 2 秒起、橘色 3 秒起、紅色 5 秒起、暗紅色 7 秒起、灰色還沒有紀錄':C.heat?'綠色 90% 起、黃色 75% 起、橘色 50% 起、紅色 25% 起、暗紅色更低、灰色還沒練過':'先看熟，再回主畫面選別的玩法測自己'}
   else{
     a=C.mode==='find'?`${strName(q.o)} 弦上的${which(q.k)} ${q.label}`:C.mode==='name'?'亮起的是什麼音？':`找齊所有 ${q.label}`;
     const left=C.mode==='all'?q.need.filter(k=>!q.marks[k]).length:0;
