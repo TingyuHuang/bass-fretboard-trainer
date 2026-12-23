@@ -146,6 +146,10 @@ body{--board:linear-gradient(#54342a,#3b231c 45%,#2d1914);--inlay:radial-gradien
 #neck.framed{--pad:64px;padding-block:var(--pad);background:linear-gradient(#0006,#0000) 0 calc(100% - var(--pad) + 14px)/100% 14px no-repeat,var(--sky);box-shadow:0 2px #0008,0 -2px #0008;position:relative;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n)))}
 /* What shows when the neck is pulled past an end: the same instrument, carried on behind it. Everything in it runs straight
    across, so it can stay still while the neck moves over it. */
+/* A note on the grey above the strings. It takes up no height, so the neck never moves when it comes and goes. */
+#far{position:relative;z-index:3;height:0;margin:0;text-align:center;pointer-events:none}#far:empty{display:none}
+#far span{position:absolute;top:calc(var(--gap,50px)/2);left:50%;transform:translate(-50%,-50%);white-space:nowrap;padding:4px 14px;border-radius:16px;background:#1b1311;color:#fff;font-size:14px;line-height:1.4;font-weight:700}
+@media(max-height:500px){#far span{padding:1px 12px;font-size:12px}}
 #lip{position:absolute;width:64px;display:grid;grid-template-columns:100%;background:linear-gradient(#0006,#0000) 0 calc(100% - var(--pad) + 14px)/100% 14px no-repeat,var(--sky);box-shadow:0 2px #0008,0 -2px #0008;overflow:hidden;pointer-events:none}
 #lip[hidden]{display:none}#lip>*{grid-column:1}#lip>:not(.run,.skin,.pick){grid-row:1/-1}
 #lip .wood{box-shadow:none}#lip .plate{position:relative}#lip .head{border:0}
@@ -365,6 +369,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}
 </section>
 <section id="res" class="pad s"><div><span id="flag"></span><p id="score"></p><p id="say"></p><div id="out"><button id="keep">下載成績圖</button><button id="send">分享</button><span id="told" role="status"></span></div></div><dl id="nums"></dl><div id="gain" role="group" aria-label="這輪的進步" hidden></div></section>
 <div id="lip" aria-hidden="true" hidden></div>
+<div id="far" class="p" role="status"></div>
 <div id="neck" class="framed"></div>
 <div id="acts" class="p"></div><div id="next" class="s"></div>
 <p id="peek" class="pad h" aria-live="polite"></p>
@@ -671,7 +676,7 @@ function next(){
   const w=p.map(c=>c.pc!==undefined&&C.mode==='all'?1:C.mode==='find'&&giveaway(c)?Math.max(...octaves(c).map(weight)):weight(c.k));
   let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;
   while(i<p.length-1&&(r-=w[i])>0)i++;
-  q={...p[i],label:spell(p[i].pc),miss:0,marks:{},bad:[],over:false,at:Date.now(),lap:Date.now(),slip:0,found:{}};
+  q={...p[i],label:spell(p[i].pc),miss:0,marks:{},bad:[],over:false,far:false,x:$('neck').scrollLeft,at:Date.now(),lap:Date.now(),slip:0,found:{}};
   R.used.push(q.k);
   if(giveaway(q)&&!R.only)R.easy=true;
   if(C.mode==='find'&&giveaway(q)){const all=octaves(q);if(all.length>1)q.need=all}
@@ -681,7 +686,7 @@ function next(){
   if(C.mode==='name')reach();
 }
 function blank(only){
-  R={n:0,ok:0,run:0,top:0,str:{},full:true,t0:0,sum:0,cnt:0,miss:[],gain:null,done:false,only:only||null,used:[],easy:false,len:C.len,wait:0};
+  R={n:0,ok:0,run:0,top:0,str:{},full:true,t0:0,sum:0,cnt:0,miss:[],gain:null,done:false,only:only||null,used:[],easy:false,len:C.len,wait:0,slid:false};
   if(C.mode==='look')return;
   const size=amount();
   if(only)R.len=size;else if(C.len&&C.len!==60)R.len=Math.min(C.len,size);
@@ -891,11 +896,34 @@ function reveal(){
   else{q.marks[q.k]=['on',q.label];reach()}
   settle(false);
 }
-function wrong(limit){q.miss++;R.run=0;if(q.miss>=limit)reveal();else paint()}
+function wrong(limit){q.miss++;R.run=0;if(q.miss>=limit)return reveal();q.far=!mic.on&&away();paint()}
+/* Is every spot still to be found scrolled out of view? Saying so narrows the answer down, so it is told only after a mistake,
+   when the question no longer scores, or once everything in view has been found (see linger), and never which way. It is settled at that moment: a note that followed the scrolling
+   would go out as the answer came into view and so point at it. */
+function away(){
+  const N=$('neck');if(C.mode==='name'||N.scrollWidth<=N.clientWidth+1)return false;
+  const b=N.getBoundingClientRect(),left=(q.need||[q.k]).filter(k=>!q.marks[k]);
+  return[...N.querySelectorAll('.cell')].filter(c=>left.includes(key(+c.dataset.o,+c.dataset.f))).every(c=>{const a=c.getBoundingClientRect(),x=a.x+a.width/2;return x<b.left||x>b.right});
+}
+/* Some found, the rest out of view, and no scrolling for two seconds: say so. The wait starts only from a right answer.
+   If scrolling restarted it, stopping anywhere for two seconds would tell whether an answer is there. */
+let idle=0;
+function linger(){
+  const at=q,N=$('neck'),x=N.scrollLeft;q.far=false;clearTimeout(idle);
+  idle=setTimeout(()=>{if(q===at&&!q.over&&!R.done&&!mic.on&&Math.abs(N.scrollLeft-x)<9&&away()){q.far=true;far()}},2000);
+}
+/* Otherwise the note is the same for every question, wherever the answer is, until the player has scrolled once this round */
+function far(){
+  const N=$('neck'),on=q&&!q.over&&!R.done&&(C.mode==='find'||C.mode==='all')&&N.scrollWidth>N.clientWidth+1;
+  const t=!on?'':q.far?`${q.need&&q.need.some(k=>q.marks[k])?'剩下的都':'答案'}在畫面外，左右滑動找找看`:R.slid||mic.on?'':'指板可以左右滑動';
+  if($('far').textContent!==t)$('far').innerHTML=t&&`<span>${t}</span>`;
+  if(t)$('far').style.setProperty('--gap',getComputedStyle(N).paddingTop);
+}
+$('neck').addEventListener('scroll',()=>{if(screen==='play'&&q&&!q.over&&!R.slid&&Math.abs($('neck').scrollLeft-q.x)>40){R.slid=true;far()}},{passive:true});
 
 /* One octave found. Each is timed from the one before, and right when nothing went wrong on the way to it. */
 function found(k){
-  q.marks[k]=['ok',q.label];
+  q.marks[k]=['ok',q.label];linger();
   if(!q.need)return settle(q.miss===0);
   q.found[k]=[q.miss===q.slip,Math.min(Date.now()-q.lap,15000)];q.lap=Date.now();q.slip=q.miss;
   const left=q.need.filter(x=>!q.marks[x]).length;
@@ -918,7 +946,7 @@ function tap(o,f){
     /* A wrong string is a mistake too, but say which one it was, or a beginner keeps trying frets on it */
     else{q.off=o!==q.o;q.hint=q.off?`錯弦了，這是 ${strName(o)} 弦，要找 ${strName(q.o)} 弦。`:'';q.marks[k]=['bad',plain(pc)];wrong(2)}
   }else if(pc===q.pc){
-    q.marks[k]=['ok',q.label];
+    q.marks[k]=['ok',q.label];linger();
     if(q.need.every(x=>q.marks[x]))settle(q.miss===0);else paint();
   }else{q.marks[k]=['bad',plain(pc)];wrong(3)}
 }
@@ -1252,7 +1280,7 @@ function paint(){
   $('quiz').classList.toggle('card',!look);
   if(!look&&asked!==q){asked=q;const c=$('quiz').classList;c.remove('new');void $('quiz').offsetWidth;c.add('new')}
   $('ask').textContent=a;$('sub').textContent=s;if($('acts').innerHTML!==act)$('acts').innerHTML=act;$('acts').hidden=C.mode==='look';
-  hud();
+  far();hud();
 }
 function hud(){
   if(C.mode==='look'){$('hud').innerHTML='';return}
