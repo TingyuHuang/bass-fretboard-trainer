@@ -88,7 +88,11 @@ body:not([data-screen=home]) .h,body:not([data-screen=play]) .p,body:not([data-s
 .scroll~#peek{cursor:grab}
 #top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 32px;padding-block:8px 20px;min-height:116px}
 #ask{font-size:clamp(32px,6vw,52px);line-height:1.1;font-weight:900;margin:0}
-#sub{margin:6px 0 0;min-height:24px}
+/* The question sits on a light card, the only one on the play screen, so a first-time player sees at once what is being asked */
+#quiz{width:fit-content}#nth{margin:0 0 2px;font-size:15px;line-height:1.3;font-weight:700}#nth:empty{display:none}
+#quiz.card{padding:10px 24px 12px;border-radius:16px;background:var(--on);color:var(--off)}#quiz.new{animation:deal .32s cubic-bezier(.2,.8,.3,1.3)}
+@keyframes deal{from{transform:scale(.94);opacity:.3}}
+#sub{margin:8px 0 0;min-height:24px}
 #hud{display:flex;gap:24px;margin:0}
 #hud div{display:flex;flex-direction:column-reverse}
 #hud dt{font-size:14px}#hud dd{margin:0;font-size:26px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
@@ -252,7 +256,7 @@ header{gap:8px 12px}
 #paints .look:first-child .row{justify-content:space-between}#paint #paints button{flex:0 1 44px}#paint #paints button[aria-pressed=true]{border-color:var(--ink)}
 #exit,#snd{padding:0 13px}[data-screen=play] h1{font-size:17px}
 #set{grid-template-columns:1fr}#go{flex-direction:column;gap:4px;padding-block:4px 12px}#more{order:-1}#res{grid-template-columns:1fr}#nums{grid-template-columns:repeat(3,1fr);gap:12px}#nums dd{font-size:22px}#next button{flex:1 1 40%;padding:0 12px}#next #again{flex-basis:100%}#start{width:100%}[data-screen=home] main{padding-top:20px}#peek{padding-top:12px;min-height:46px}#modes button{padding:12px}
-#top{min-height:0;padding-bottom:12px;align-items:center;gap:8px 16px}#top>div{display:contents}#ask,#sub{width:100%;margin:0}#acts #onward{flex:1 0 100%}#top #acts{order:2;margin:0}#hud{gap:20px}#hud dd{font-size:22px}
+#top{min-height:0;padding-bottom:12px;align-items:center;gap:8px 16px}#top>div{display:contents}#quiz,#sub{width:100%;margin:0}#quiz.card{padding:8px 16px 10px}#acts #onward{flex:1 0 100%}#top #acts{order:2;margin:0}#hud{gap:20px}#hud dd{font-size:22px}
 [data-screen=play] #neck{grid-template-rows:repeat(var(--n),58px)}
 .head{border-right-width:4px}.cell{border-right-width:3px}.cell::before{right:-3px}
 .dot i{width:13px;height:13px}
@@ -265,10 +269,13 @@ main{border-radius:36px 36px 0 0;padding-bottom:16px}}
 /* Between phone and desktop: a long question must not push the score onto its own line, or the neck jumps */
 @media(min-width:641px) and (max-width:899px){#top{flex-wrap:nowrap}#top>div{flex:1}#ask{font-size:min(36px,5vw);white-space:nowrap}#hud{flex:none;gap:16px}}
 /* Phone held sideways: question, neck and keys share one screen */
+/* With room beside the card the hint and the button go there, so the neck and the keys stay where they were */
+@media(min-width:641px) and (min-height:501px){#top:has(.card){flex-wrap:nowrap;align-items:center;padding-bottom:16px}#top>div:has(.card){flex:1;display:grid;grid-template-columns:auto 1fr;gap:0 20px;align-items:center}
+#quiz.card{grid-row:1/3}.card~#sub{margin:0}#top>div:not(:has(#acts)) .card~#sub{grid-row:1/3}#top .card~#acts{margin:0}}
 @media(max-height:500px) and (min-width:641px){
 header{padding-block:2px}h1{font-size:16px}#exit,#snd{min-height:40px}
 #top{min-height:0;padding-block:0 6px;align-items:center;flex-wrap:nowrap;gap:16px}#top>div{display:flex;align-items:center;gap:14px}
-#ask{font-size:24px;white-space:nowrap}#sub{margin:0}#sub{font-size:14px;line-height:1.3}
+#ask{font-size:24px;white-space:nowrap}#quiz{flex:none;display:flex;align-items:center;gap:12px}#quiz.card{padding:4px 14px;border-radius:12px}#nth{margin:0;font-size:13px}#sub{margin:0}#sub{font-size:14px;line-height:1.3}
 /* No room under the neck here, so the buttons take the free space in the header */
 #acts,#top #acts{position:absolute;margin:0;top:2px;bottom:auto;right:calc(max(16px,4vw) + 114px);flex-wrap:nowrap;min-height:0;padding:0;background:none;color:var(--on)}#acts button,#top #acts button,#acts #onward{min-height:40px;padding:0 16px;font-size:16px;white-space:nowrap}#acts #onward{padding:0 26px}#next button,#next #again{min-height:44px;font-size:16px}#next{padding-block:6px}
 #hud{gap:14px}#hud dt{font-size:13px;white-space:nowrap}#hud dd{font-size:18px}
@@ -336,6 +343,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}
 /* Naming notes: the neck is only looked at, so on short screens it gives way to the answer keys */
 @media(min-height:501px) and (max-width:640px),(min-height:501px) and (max-height:739px){[data-screen=play]:has(#keys:not([hidden])) #neck.framed{--pad:24px;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n),28vh/var(--n)))}}
 @media(min-width:641px) and (min-height:740px) and (max-height:799px){[data-screen=play]:has(#keys:not([hidden]) .blk) #neck.framed{--pad:24px;grid-template-rows:repeat(var(--n),min(clamp(40px,7vw,70px),300px/var(--n),28vh/var(--n)))}}
+@media(max-height:500px) and (min-width:641px) and (max-width:800px){#top>div{flex:1}#quiz.card{display:block;padding-block:3px 4px}#nth{font-size:12px;line-height:1.2}#ask{font-size:20px}#sub{font-size:13px;line-height:1.25}#top{gap:10px}}
 @media(max-height:500px) and (min-width:641px){#neck.framed,[data-screen=home] #neck.framed{--pad:22px}
 [data-screen=home] #neck.framed{grid-template-rows:repeat(var(--n),clamp(24px,(100svh - 212px)/var(--n),36px))}
 [data-screen=play] #neck.framed{grid-template-rows:repeat(var(--n),min(35px,196px/var(--n)))}
@@ -349,7 +357,7 @@ main{margin-top:4px;padding-block:8px 24px;border-radius:28px 28px 0 0}
 <header class="pad"><h1 id="name" tabindex="-1">貝斯指板練習</h1><div id="paint" class="h" role="group" aria-label="琴的外觀"></div><button id="exit" class="p">離開</button><button id="snd" class="p"></button></header>
 <nav id="modes" class="pad h" aria-label="選玩法"></nav>
 <section id="top" class="pad p">
-  <div aria-live="polite"><p id="ask"></p><p id="sub"></p></div>
+  <div aria-live="polite"><div id="quiz"><p id="nth"></p><p id="ask"></p></div><p id="sub"></p></div>
   <dl id="hud"></dl>
 </section>
 <section id="res" class="pad s"><div><span id="flag"></span><p id="score"></p><p id="say"></p><div id="out"><button id="keep">下載成績圖</button><button id="send">分享</button><span id="told" role="status"></span></div></div><dl id="nums"></dl><div id="gain" role="group" aria-label="這輪的進步" hidden></div></section>
@@ -904,7 +912,8 @@ function tap(o,f){
     if(wanted(k))found(k);
     /* Right note, other octave: say so without counting a mistake, as the microphone does */
     else if(o===q.o&&pc===q.pc){q.marks[k]=['none',q.label];q.hint=`這是${which(k)} ${q.label}，要找${which(q.k)}的。`;paint()}
-    else{q.hint='';q.marks[k]=['bad',plain(pc)];wrong(2)}
+    /* A wrong string is a mistake too, but say which one it was, or a beginner keeps trying frets on it */
+    else{q.off=o!==q.o;q.hint=q.off?`錯弦了，這是 ${strName(o)} 弦，要找 ${strName(q.o)} 弦。`:'';q.marks[k]=['bad',plain(pc)];wrong(2)}
   }else if(pc===q.pc){
     q.marks[k]=['ok',q.label];
     if(q.need.every(x=>q.marks[x]))settle(q.miss===0);else paint();
@@ -1095,7 +1104,7 @@ function build(keep){
   const nat=NAT.map((pc,i)=>`<button data-pc="${pc}" style="--k:${i*2+1}">${SH[pc]}</button>`).join('');
   const blk=C.nat?'':[[1,2],[3,4],[6,8],[8,10],[10,12]].map(([pc,k])=>`<button class="blk" data-pc="${pc}" style="--k:${k}">${SH[pc]}<br>${FL[pc]}</button>`).join('');
   $('keys').innerHTML=nat+blk;$('keys').hidden=C.mode!=='name';
-  if(C.mode==='name')$('ask').parentNode.append($('acts'));else $('neck').after($('acts'));
+  if(C.mode==='name')$('sub').parentNode.append($('acts'));else $('neck').after($('acts'));
   const T=tally(),known=v=>v==='look'&&T.got+T.met>0;
   $('modes').innerHTML=MODES.map(([v,t,d])=>`<button id="m-${v}" data-v="${v}" aria-pressed="${C.mode===v}"><b>${t}</b>${known(v)?T.got?`已學會 ${T.got} / ${T.all} 格`:`練過 ${T.met} / ${T.all} 格`:d}</button>`).join('');
   const seg=(k,t,opts)=>`<fieldset><legend>${t}</legend><div class="seg">${opts.map(([v,l,on])=>`<button id="s-${k}-${v}" data-k="${k}" data-v="${v}" aria-pressed="${on??String(C[k])===String(v)}">${l}</button>`).join('')}</div></fieldset>`;
@@ -1122,7 +1131,7 @@ function build(keep){
   $('tip').innerHTML=(N.scrollWidth>N.clientWidth+1?'指板可以左右滑動。':'')+(C.mode==='look'
     ?(C.heat==='grow'?'紀錄來自「找位置」和「認音名」，只存在這個瀏覽器。<button id="wipe">清除練習紀錄</button>':C.heat?(C.heat==='time'?'數字是近期答對時平均花的秒數，答錯的和每輪第一題不算，':'數字是近期答對率，')+'來自「找位置」和「認音名」，只存在這個瀏覽器。<button id="wipe">清除練習紀錄</button>':'點任一格會發聲，並標出所有同名音。')
     :C.mode==='name'?'鍵盤也能作答：按 C D E F G A B，升記號加 Shift。同一輪不重複出題，常錯、答得慢的位置優先。'
-    :C.mode==='all'?'把目前範圍內的同名音全部點出來，錯三次會公布答案。每題結束會停住並暫停計時，看完再按「下一個音」。同一輪不重複出題。':'第一次就點對才算分，錯兩次會公布答案；同音名但高低不對只提示，不算錯。同一輪不重複出題，常錯、答得慢的位置優先。');
+    :C.mode==='all'?'把目前範圍內的同名音全部點出來，錯三次會公布答案。每題結束會停住並暫停計時，看完再按「下一個音」。同一輪不重複出題。':'第一次就點對才算分，錯兩次會公布答案；點錯弦也算錯，會提示是哪條弦；同音名但高低不對只提示，不算錯。同一輪不重複出題，常錯、答得慢的位置優先。');
 }
 /* ---- Growth page ---- */
 function chart(P,f,name,show,top){
@@ -1189,6 +1198,7 @@ $('noswap').onclick=()=>$('swap').close();
 $('doswap').onclick=()=>{({stat,best,log}=taken);save('bfb-stat',stat);save('bfb-best',best);save('bfb-log',log);$('swap').close();build();paint();said('已匯入。')};
 /* From the result to the growth page and back, without losing the chosen game */
 $('gain').onclick=e=>{if(e.target.id==='see'){from=C.mode;C.mode='look';C.heat='grow';C.met=true;enter()}};
+let asked=null;
 function paint(){
   if(screen==='home'){
     for(const b of $('neck').querySelectorAll('.cell')){
@@ -1229,17 +1239,22 @@ function paint(){
   else{
     a=C.mode==='find'?`${strName(q.o)} 弦上的${which(q.k)} ${q.label}`:C.mode==='name'?'亮起的是什麼音？':`找齊所有 ${q.label}`;
     const left=C.mode==='all'?q.need.filter(k=>!q.marks[k]).length:0;
-    s=q.over?(q.miss||Object.values(q.marks).some(m=>m[0]==='on')?`答案是${C.mode==='name'?` ${plain(q.pc)}`:`${which(q.k)} ${q.label}，第 ${q.f} 格`.replace('第 0 格','空弦')}，記一下位置。`:'答對！'):q.hint?q.hint:q.miss?'不對，再試一次。':C.mode==='all'?`還有 ${left} 個`:C.mode==='name'?`${strName(q.o)} 弦第 ${q.f} 格`:(which(q.k)?`這條弦有 ${spots().length} 個 ${q.label}，`:'')+(mic.on?`彈出來，限 ${C.lo}–${C.hi} 格`:which(q.k)?{低音:'找最靠琴頭的',中音:'找中間那個',高音:'找最靠琴身的'}[which(q.k)]:'點指板作答');
+    s=q.over?(q.miss||Object.values(q.marks).some(m=>m[0]==='on')?`答案是${C.mode==='name'?` ${plain(q.pc)}`:`${which(q.k)} ${q.label}，第 ${q.f} 格`.replace('第 0 格','空弦')}，記一下位置。`:'答對！'):q.hint?q.hint:q.miss?'不對，再試一次。':C.mode==='all'?`還有 ${left} 個`:C.mode==='name'?`${strName(q.o)} 弦第 ${q.f} 格`:(which(q.k)?`這條弦有 ${spots().length} 個 ${q.label}，`:'')+(mic.on?`彈出來，限 ${C.lo}–${C.hi} 格`:which(q.k)?{低音:'找最靠琴頭的',中音:'找中間那個',高音:'找最靠琴身的'}[which(q.k)]:'點下方指板作答');
     if(q.need&&q.over)s=Object.values(q.marks).some(m=>m[0]==='on')?'白色是沒找到的位置，記一下。':q.miss?'找齊了，中間有點錯。':'全找到了！';
+    if(q.over&&q.off&&q.miss>1)s=`錯弦了，答案在 ${strName(q.o)} 弦${q.need?'的白色位置':q.f?`第 ${q.f} 格`:'空弦'}。`;
     act=(R.wait?`<button id="onward">${total()&&R.n>=total()?'看成績':'下一個音'}</button>`:q.over?'':'<button id="show">看答案</button>')+((R.wait||!q.over)&&!C.len&&!R.only&&R.n?'<button id="stop">結束這輪</button>':'');
   }
+  /* Which question this is, and for finding a position what to do with it */
+  $('nth').textContent=look?'':`第 ${R.n+(q.over?0:1)}${total()?` / ${total()}`:''} 題`+(C.mode==='find'?'，找出這個位置':'');
+  $('quiz').classList.toggle('card',!look);
+  if(!look&&asked!==q){asked=q;const c=$('quiz').classList;c.remove('new');void $('quiz').offsetWidth;c.add('new')}
   $('ask').textContent=a;$('sub').textContent=s;if($('acts').innerHTML!==act)$('acts').innerHTML=act;$('acts').hidden=C.mode==='look';
   hud();
 }
 function hud(){
   if(C.mode==='look'){$('hud').innerHTML='';return}
   const el=R.t0?Math.floor((clock()-R.t0)/1000):0;
-  const rows=[[total()?`${R.n}/${total()}`:R.n,'題數'],[R.ok,'答對'],[R.run,'連對'],
+  const rows=[[R.ok,'答對'],[R.run,'連對'],
     [timed()?Math.max(0,60-el):el,timed()?'剩餘秒數':'秒']];
   $('hud').innerHTML=rows.map(([v,t])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
 }
